@@ -1,0 +1,549 @@
+// Başlangıç: ayarlar, ekran geçişleri, oyun modüllerini çalıştırma.
+import { kodUret, davetCoz, kimlik, izUret } from './kripto.js';
+import { Oda, depoKur, adDuzelt } from './oda.js';
+import { oyunlariYukle, efektYukle } from './oyunlar.js';
+import { sunucuCokert } from './ag.js';
+import * as ar from './arayuz.js';
+import * as sahne from './sahne.js';
+
+const { e, dugme } = ar;
+const uyg = document.getElementById('uyg'), serit = document.getElementById('serit');
+
+// ---- Sınama seçenekleri yalnız yerel makinede geçerlidir ----
+// ?yerel=1: ağ yerine sekmeler arası kanal. &telefon=1..6: her sekme ayrı telefon gibi ayrı depo kullanır.
+const sorgu = new URLSearchParams(location.search);
+const makine = ['localhost', '127.0.0.1'].includes(location.hostname);
+const oran = (ad, enCok) => Math.min(enCok, Math.max(0, Number(sorgu.get(ad)) || 0));
+const yerel = makine && sorgu.get('yerel') === '1'
+  ? { gecikme: oran('gecikme', 5000), cift: sorgu.get('cift') === '1', kayip: oran('kayip', 0.9) } : null;
+// &coken=1|2&cokme=saniye: MQTT sunucularından birini düşürür.
+if (makine && /^[12]$/.test(sorgu.get('coken') ?? '')) sunucuCokert(Number(sorgu.get('coken')), oran('cokme', 600) * 1000);
+// &yayin=1: önbellek yayındaki gibi davranır. &surum=, &protokol=: farklı sürümlü telefon taklidi.
+const yayin = makine && sorgu.get('yayin') === '1';
+const taklit = makine ? { ...(sorgu.get('surum') && { surum: sorgu.get('surum') }), ...(sorgu.get('protokol') && { protokol: oran('protokol', 99) }) } : {};
+let telefon = makine && /^[1-9]\d?$/.test(sorgu.get('telefon') ?? '') ? sorgu.get('telefon') : '';
+let depo;
+
+const TITRE = { sira: [30, 60, 30] };
+const azHareket = matchMedia('(prefers-reduced-motion: reduce)');
+let ayar, oda = null, oyunlar = new Map(), efekt = {}, davet = null, uyku = null, ekran = '', kok = null, calisan = null;
+let sonIstek = -Infinity;
+let siraVardi = false, bittiGorulen = '', sonDokunma = performance.now(), seritSaati = null, odaTazele = null;
+
+function ayarOku() { ayar = { ad: '', titresim: true, hareketAz: false, ...(depo.al('ayar') ?? {}) }; hareketUygula(); }
+function ayarYaz(y) { Object.assign(ayar, y); depo.koy('ayar', ayar); hareketUygula(); }
+function hareketUygula() {
+  document.documentElement.classList.toggle('hareket-az', !!ayar.hareketAz || azHareket.matches);
+  sahne.hareketiAzalt(!!ayar.hareketAz);
+  efekt.hareketiAzalt?.(!!ayar.hareketAz);
+}
+azHareket.addEventListener('change', hareketUygula);
+
+function titret(desen) {
+  if (!ayar.titresim || document.hidden || !navigator.vibrate || !navigator.userActivation?.hasBeenActive) return;
+  try { navigator.vibrate(desen); } catch { /* desteklenmiyor */ }
+}
+
+// ---- Oda açma ----
+function davetOku() {
+  if (!location.hash) return;
+  const d = location.hash.startsWith('#k=') ? davetCoz(location.hash) : null;
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if (d) davet = d;
+}
+
+function cihaz() {
+  let c = depo.al('cihaz');
+  if (typeof c !== 'string' || c.length !== 32) { c = kimlik(16); depo.koy('cihaz', c); }
+  return c;
+}
+
+function odaAc(rol, kod, iz = null) {
+  oda?.durdur();
+  davet = null;
+  ekran = '';
+  kilitAl();
+  if (!history.state?.yo) history.pushState({ yo: 1 }, '');
+  oda = new Oda({ rol, kod, iz, ad: ayar.ad, cihaz: cihaz(), depo, oyunlar, yerel, ...taklit, degisti, bitti: odaBitti, anlik: anlikGeldi });
+  oda.baslat().then(ciz, h => { console.error(h); hata('Bu tarayıcı güvenli bağlantıyı kuramadı. Güncel Chrome ile dene.'); });
+  ciz();
+}
+
+const BITIS = {
+  dolu: 'Bu oda dolu; en çok 6 telefon alıyor.', red: 'Kurucu bu sefer kabul etmedi.',
+  cikarildin: 'Kurucu seni odadan çıkardı.', kapandi: 'Oda kapatıldı. Yeni bir kodla yeniden buluşabilirsiniz.',
+};
+function odaBitti(neden) {
+  oda.durdur();
+  oda.odaSil();
+  oyunuBirak();
+  oda = null;
+  hata(BITIS[neden]);
+}
+
+function hata(metin, yazi = 'Başa Dön', is = () => { ekran = ''; ciz(); }) {
+  ekran = 'hata';
+  serit.hidden = true;
+  document.body.classList.remove('kopuk'); gonderiyorCiz(false);
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  uyg.replaceChildren(ar.bekleme({ metin, dugmeler: [dugme(yazi, is, 'dugme-ana genis')] }));
+}
+
+// Aynı oda aynı telefonda iki pencerede birden yönetilmesin: son açılan kazanır.
+let kilitli = false;
+const kilitAdi = t => 'yilbasi-oyunlari' + (t ? ':t' + t : '');
+function kilitAl() {
+  if (!navigator.locks || kilitli) return;
+  kilitli = true;
+  navigator.locks.request(kilitAdi(telefon), { steal: true }, () => new Promise(() => {})).catch(() => {
+    oda?.durdur();
+    oyunuBirak();
+    oda = null;
+    hata('Oyun başka bir pencerede açıldı.', 'Burada Sürdür', () => location.reload());
+  });
+}
+// Sınama kipinde numara verilmemişse boştaki ilk telefon numarası alınır.
+async function telefonSec() {
+  if (!yerel || telefon) return;
+  const { held } = await navigator.locks.query();
+  for (let i = 1; i <= 9 && !telefon; i++) if (!held.some(k => k.name === kilitAdi(i))) telefon = String(i);
+  sorgu.set('telefon', telefon);
+  history.replaceState(history.state, '', '?' + sorgu + location.hash);
+  kilitAl();
+}
+
+const davetAdresi = () => location.origin + location.pathname + (yerel ? '?yerel=1' : '') + '#k=' + oda.kod + '.' + oda.iz;
+async function kopyala() {
+  try { await navigator.clipboard.writeText(davetAdresi()); ar.bildir('Bağlantı kopyalandı. Yalnız oynayacağın kişilere gönder.'); }
+  catch { ar.bildir('Kopyalanamadı; kodu elle yazabilirsin.'); }
+}
+async function paylas() {
+  if (!navigator.share) return kopyala();
+  try { await navigator.share({ title: 'Yılbaşı Oyunları', text: 'Yılbaşı oyunlarına gel! 🎄', url: davetAdresi() }); }
+  catch (h) { if (h?.name !== 'AbortError') kopyala(); }
+}
+
+function karsila() {
+  const adAl = ad => { const a = adDuzelt(ad); if (a) ayarYaz({ ad: a }); return a; };
+  uyg.replaceChildren(ar.karsilama({
+    ad: ayar.ad, kod: davet?.kod, hepsiniSil,
+    kur: ad => { if (!adAl(ad)) return 'Önce adını yaz.'; odaAc(0, kodUret()); },
+    katil: (ad, kod) => {
+      const d = davet ?? davetCoz(kod);
+      if (!adAl(ad)) return 'Önce adını yaz.';
+      if (!d) return 'Kod 12 harf ve rakamdan oluşur; O, 0, I ve 1 bulunmaz.';
+      odaAc(1, d.kod, d.iz);
+    },
+  }));
+  ustEkler();
+}
+
+// ---- Çizim ----
+const cek = h => { if (!oda?.hamle(h, { cekirdek: true }) && oda && !oda.bagli) ar.bildir('Bağlantı bekleniyor…'); };
+const kapi = () => ({ istekler: oda.istekler ?? [], kabul: k => oda?.kabul(k), reddet: k => oda?.reddet(k) });
+
+function degisti(neden) {
+  if (neden === 'istek' && calisan && oda.istekler.length && performance.now() - sonIstek > 5000) {
+    sonIstek = performance.now();
+    ar.bildir(`🚪 ${oda.istekler.at(-1).ad} katılmak istiyor`); titret([30]); }
+  if (neden === 'surum' && oda.rol === 0 && performance.now() - sonSurum > 10000) {
+    sonSurum = performance.now();
+    ar.bildir(oda.surumFarki === 'bu' ? 'Katılmak isteyen telefonda daha yeni sürüm var. Bu telefonda uygulamayı güncelle.' : 'Katılmak isteyen telefonda eski sürüm var. Orada uygulama güncellenmeli.');
+  }
+  ciz();
+  ustEkler();
+  odaTazele?.();
+}
+
+// ---- Sürüm ----
+// Yeni sürüm arka planda iner ve bekler. Sayfa yalnız oyuncu düğmeye basınca yenilenir; maçta düğme görünmez.
+let kayit = null, sonSurum = -Infinity, sonBakis = 0, guncelleniyor = false;
+const bekleyenSurum = () => (navigator.serviceWorker?.controller ? kayit?.waiting ?? null : null);
+function ustEkler() {
+  const yer = calisan ? null : uyg.querySelector('.karsilama > .kart, .ekran > .oyun-liste, .lobi > .kart');
+  if (!yer) return;
+  const farkli = oda?.farkliSurum() ?? [], imza = `${!!bekleyenSurum()}|${farkli.join()}`;
+  if (yer.parentNode.dataset.ek === imza) return;
+  yer.parentNode.dataset.ek = imza;
+  yer.parentNode.querySelectorAll('.ust-ek').forEach(x => x.remove());
+  if (bekleyenSurum()) yer.before(ar.yeniSurum(guncelle));
+  if (farkli.length) yer.before(ar.surumUyarisi(`Telefonlardaki sürümler farklı (${farkli.join(', ')}). Oyun yanlış görünebilir; herkes menüdeki “Güncelle” düğmesine bassın ya da uygulamayı kapatıp yeniden açsın.`));
+}
+async function guncelle() {
+  if (calisan || guncelleniyor) return;
+  guncelleniyor = true;
+  document.querySelectorAll('.yeni-surum, .guncelle').forEach(b => { b.disabled = true; b.textContent = 'Güncelleniyor…'; });
+  if (kayit && !kayit.waiting) {
+    try { await kayit.update(); } catch { /* çevrim dışı */ }
+    for (let i = 0; i < 100 && kayit.installing; i++) await new Promise(t => setTimeout(t, 200));
+  }
+  if (!kayit?.waiting) { location.reload(); return; }
+  kayit.waiting.postMessage('gec');
+  setTimeout(() => location.reload(), 5000);
+}
+async function surumKur() {
+  if (!('serviceWorker' in navigator) || (yerel && !yayin)) return;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (guncelleniyor) location.reload(); });
+  kayit = await navigator.serviceWorker.register('./sw.js' + (yayin ? '?yayin=1' : ''), { updateViaCache: 'none' });
+  sonBakis = performance.now();
+  const izle = y => y?.addEventListener('statechange', () => { if (y.state === 'installed') setTimeout(ustEkler, 0); });
+  izle(kayit.installing);
+  kayit.addEventListener('updatefound', () => izle(kayit.installing));
+  ustEkler();
+  (await navigator.serviceWorker.ready).active.postMessage('doldur');
+}
+// Uygulama uzun süre açık kalırsa öne gelince yeni sürüme bakılır.
+function surumeBak() {
+  if (!kayit || performance.now() - sonBakis < 600000) return;
+  sonBakis = performance.now();
+  kayit.update().catch(() => {});
+}
+
+function ciz() {
+  if (ekran === 'hata') return;
+  if (!oda) {
+    if (ekran !== 'karsilama') { ekran = 'karsilama'; serit.hidden = true; document.body.classList.remove('kopuk'); gonderiyorCiz(false); karsila(); }
+    return;
+  }
+  const { g, rol } = oda, kurucu = rol === 0;
+  document.body.classList.toggle('kopuk', !oda.bagli);
+  gonderiyorCiz(oda.bekliyor);
+  seritCiz();
+  const kapida = kurucu ? oda.istekler.map(k => k.okuEtiketi).join() : '';
+  if (kurucu && oda.d.kisiler.length === 1) {
+    oyunuBirak();
+    gec(`davet:${!!oda.iz}:${kapida}`, () => ar.davet({ kod: oda.kod, isaret: oda.isaret, paylas, kopyala, ...kapi(), kapat: async () => { if (await ar.onayla('Oda kapansın mı?', 'Odayı Kapat')) odayiKapat(); } }), 'davet');
+    return;
+  }
+  if (!kurucu && oda.evre !== 'icerde' && !g) {
+    const { aday } = oda;
+    if (aday) {
+      gec('aday:' + aday.acik + aday.cok, () => ar.isaretSor({ isaret: aday.isaret, cok: aday.cok, ayni: () => oda?.adayYanit(aday.acik, true), farkli: () => oda?.adayYanit(aday.acik, false), vazgec: odayiKapat }));
+      return;
+    }
+    if (oda.surumFarki) {
+      const bu = oda.surumFarki === 'bu';
+      gec('surum:' + bu, () => ar.bekleme({
+        metin: bu ? 'Bu telefonda uygulamanın eski sürümü var, kurucuyla konuşamıyor. Güncelleyince odaya kendiliğinden bağlanır.'
+          : 'Kurucunun telefonunda uygulamanın eski sürümü var. Orada uygulama güncellenince kendiliğinden bağlanacaksın.',
+        dugmeler: [bu ? dugme('Güncelle', guncelle, 'dugme-ana genis guncelle') : null, dugme('Vazgeç', odayiKapat, 'genis')],
+      }));
+      return;
+    }
+    const onay = oda.evre === 'bekliyor';
+    gec('bekle:' + onay, () => ar.bekleme({
+      metin: onay ? 'Kapıyı çaldın! Kurucunun seni içeri almasını bekliyorsun…' : 'Odaya bağlanılıyor… Kurucunun telefonunda uygulama açık olmalı.',
+      dugmeler: [dugme('Vazgeç', odayiKapat, 'genis')],
+    }));
+    return;
+  }
+  if (!g) return;
+  if (g.sahne === 'mac' && g.mac.ben >= 0) { macCiz(g, kurucu, kapida); return; }
+  oyunuBirak();
+  if (g.sahne === 'mac') {
+    gec('izle:' + g.mac.macId + g.mac.bitti, () => ar.bekleme({ metin: g.mac.bitti ? 'Maç bitti, yeni oyun bekleniyor…' : 'Şu an bir maç sürüyor. Bitince sen de katılacaksın.', dugmeler: [dugme('Oda', odaPenceresi, 'genis')] }));
+  } else if (g.sahne === 'lobi' && oyunlar.has(g.oyun)) {
+    gec('lobi:' + g.surum, () => ar.lobi({
+      g, kurucu, oyun: oyunlar.get(g.oyun).oyun, ayarla: (id, deger) => cek({ tip: 'ayar', id, deger }),
+      basla: () => cek({ tip: 'basla' }), geri: () => cek({ tip: 'menu' }), karistir: () => oda.siraKaristir(),
+    }), 'lobi:' + g.oyun);
+  } else if (g.sahne === 'lobi') eksikOyun(kurucu);
+  else {
+    gec(`menu:${g.surum}:${kapida}`, () => ar.menu({
+      g, kurucu, oyunlar, ...kapi(), sec: oyun => cek({ tip: kurucu ? 'sec' : 'oner', oyun }), ayarlar: ayarlarAc, odaAc: odaPenceresi,
+    }), 'menu');
+  }
+}
+
+let ekranTuru = '';
+function gec(anahtar, kur, tur = anahtar) {
+  if (ekran === anahtar) return;
+  ekran = anahtar;
+  sahne.sahneMod('menu');
+  uyg.replaceChildren(kur());
+  ustEkler();
+  if (tur !== ekranTuru) { sahne.durHepsi(); scrollTo(0, 0); if (ekranTuru) sahne.gecis(uyg.firstElementChild, { tur: 'kay' }); }
+  ekranTuru = tur;
+}
+
+function eksikOyun(kurucu) {
+  gec('eksik', () => ar.bekleme({ metin: 'Bu oyun bu telefonda yüklenemedi. Sayfayı yenileyip yeniden deneyin.',
+    dugmeler: [dugme('Yenile', () => location.reload(), 'dugme-ana genis'), kurucu ? dugme('Oyunlara Dön', () => cek({ tip: 'menu' }), 'genis') : null] }));
+}
+
+// Modül isteğe bağlı bir arka plan kipi verebilir (sahne: 'savas'). sahne.js tanımıyorsa olağan kip kullanılır. Sonuç ekranında da kalır.
+function oyunSahnesi(kip, olagan = 'oyun') {
+  if (typeof kip === 'string' && /^[a-z]{1,20}$/.test(kip)) {
+    sahne.sahneMod(kip);
+    if (document.querySelector('.sa-mod-' + kip)) return;
+  }
+  sahne.sahneMod(olagan);
+}
+
+function oyunuBirak() {
+  if (!calisan) return;
+  try { calisan.oyun.kapat?.(); } catch (h) { console.error('kapat hatası', h); }
+  sahne.durHepsi();
+  efekt.temizle();
+  calisan = null; kok = null; siraVardi = false;
+  uykuBirak();
+  document.body.classList.remove('macta');
+}
+
+function macCiz(g, kurucu, kapida) {
+  const k = oyunlar.get(g.oyun);
+  if (!k) { oyunuBirak(); eksikOyun(kurucu); return; }
+  const { mac } = g;
+  if (calisan?.macId !== mac.macId) {
+    oyunuBirak();
+    kok = e('div', { sinif: `oyun oyun-${g.oyun}` });
+    calisan = { macId: mac.macId, oyun: k.oyun, cizilen: null, kopan: e('div'), ust: e('div'), alt: e('div'), ipucu: e('small', { sinif: 'acele-yok', hidden: true, metin: 'Sıra sende, acele yok 🙂' }),
+      kapi: e('button', { type: 'button', sinif: 'simge-dugme yeni-istek', 'aria-label': 'Katılmak isteyen var', metin: '🚪', tikla: odaPenceresi }) };
+    ekran = 'mac'; ekranTuru = 'mac';
+    uyg.replaceChildren(e('section', { sinif: 'ekran mac' },
+      e('header', { sinif: 'ust' }, e('div', { sinif: 'mac-baslik' }, e('h1', { sinif: 'mac-ad', metin: `${k.oyun.emoji} ${k.oyun.ad}` }), calisan.ipucu),
+        e('div', { sinif: 'satir' }, calisan.kapi,
+          e('button', { type: 'button', sinif: 'simge-dugme', 'aria-label': 'Oyun menüsü', metin: '☰', tikla: () => oyunMenusu(k.oyun) }))),
+      calisan.kopan, calisan.ust, kok, calisan.alt));
+    scrollTo(0, 0);
+    oyunSahnesi(k.oyun.sahne);
+    sahne.gecis(uyg.firstElementChild, { tur: 'kar' });
+    document.body.classList.add('macta');
+    uykuAl();
+  }
+  calisan.kapi.hidden = !kapida;
+  if (calisan.cizilen === g) return;                // görünüm değişmedi; yalnız bağlantı durumu değişti
+  const ilkCizim = !calisan.cizilen;
+  calisan.cizilen = g;
+  calisan.kopan.replaceChildren(...[ar.kopanlar({ g, kurucu, onsuz: pid => oda?.onsuz(pid) })].filter(Boolean));
+  try { k.oyun.ciz(kok, mac.g, apiKur(g)); } catch (h) { console.error('ciz hatası', h); }
+
+  const sende = mac.g.siraSende === true && !mac.g.bitti;
+  kok.classList.toggle('sira-sende', sende);
+  if (sende && !siraVardi) { sonDokunma = performance.now(); if (!ilkCizim) titret(TITRE.sira); }
+  siraVardi = sende;
+
+  if (mac.g.bitti) {
+    const s = ar.sonuc({ g, kurucu, rovans: hemen => cek({ tip: 'rovans', hemen }), menuye: () => cek({ tip: 'menu' }) });
+    calisan.ust.replaceChildren(s.ust);
+    calisan.alt.replaceChildren(s.alt);
+    if (bittiGorulen !== mac.macId) {
+      bittiGorulen = mac.macId;
+      oyunSahnesi(k.oyun.sahne, 'son');
+      scrollTo(0, 0);
+      if (!oda.atla && !mac.g.bitti.gecersiz) {
+        const b = mac.g.bitti, sakin = b.ortak || !b.kazananlar?.length || b.kazananlar.length === mac.adlar.length;
+        // Oyunun son açılışı görülsün diye kısa bir an beklenir.
+        setTimeout(() => {
+          if (calisan?.macId !== mac.macId) return;
+          (s.kazandim ? sahne.kazandin : sakin ? sahne.berabere : sahne.kaybettin)(document.body, { baslik: s.baslik });
+        }, k.oyun.sonBekle ?? 600);
+      }
+    }
+  }
+  if (typeof k.oyun.otomatik === 'function') {
+    const oto = apiKur(g, true);
+    // Hamle işlemesinin içinden yeniden girilmesin diye ayrı görevde.
+    setTimeout(() => {
+      if (calisan?.cizilen !== g) return;
+      try { k.oyun.otomatik(mac.g, oto); } catch (h) { console.error('otomatik hatası', h); }
+    }, 0);
+  }
+}
+
+function apiKur(g, oto = false) {
+  const { macId, ben, adlar, ayrilan } = g.mac, o = oda;
+  const anahtar = ad => `ozel:${macId}:${String(ad)}`, gecerli = () => o === oda && o.g?.mac?.macId === macId;
+  return {
+    ben, adlar, ayrilan, oyuncuSayisi: adlar.length, efekt, titret, alindi: o.alindi,
+    get bagli() { return gecerli() ? o.g.mac.bagli : g.mac.bagli; },
+    get cevrimici() { return o.bagli; },            // bu telefonun kendi bağlantısı
+    // kilitleme: false -> onay beklerken arayüz kilitlenmez; bu hamleler gönderildikleri sırayla işlenir.
+    hamle: (h, { kilitleme = true } = {}) => gecerli() && o.hamle(h, { oto, sirali: !kilitleme }),
+    anlik: olay => gecerli() && o.anlikYolla(olay),
+    ozel: { al: ad => depo.al(anahtar(ad)), koy: (ad, x) => depo.koy(anahtar(ad), x) },
+    // Sözleşmeye ek kolaylıklar:
+    yeniOlaylar: liste => o.yeniOlaylar(liste),     // [{olayNo,...}] içinden henüz oynatılmamışlar
+    kalici: { al: ad => depo.al(`oyun:${g.oyun}:${ad}`), koy: (ad, x) => depo.koy(`oyun:${g.oyun}:${ad}`, x) },
+  };
+}
+
+function anlikGeldi(koltuk, olay) {
+  const g = oda?.g;
+  if (!calisan || !g?.mac || calisan.macId !== g.mac.macId || typeof calisan.oyun.anlik !== 'function') return;
+  try { calisan.oyun.anlik(kok, koltuk, olay, apiKur(g)); } catch (h) { console.error('anlik hatası', h); }
+}
+
+// Kopma üst şeritte, "acele yok" hatırlatması oyun adının altında görünür.
+function seritCiz() {
+  const kopuk = !!oda && !oda.bagli && (oda.rol === 0 || oda.evre === 'icerde' || !!oda.kayit.kurucu) && ekran !== 'hata';
+  if (calisan) calisan.ipucu.hidden = kopuk || !oda?.bagli || !siraVardi || performance.now() - sonDokunma <= 20000;
+  if (!kopuk) { clearTimeout(seritSaati); seritSaati = null; serit.hidden = true; return; }
+  // Açılışta ve öne dönüşte kısa süren kopmada yanıp sönmesin.
+  if (serit.hidden) seritSaati ??= setTimeout(() => { seritSaati = null; if (oda && !oda.bagli) seritYaz(); }, 2500);
+  else seritYaz();
+}
+function seritYaz() {
+  const yazi = oda.rol === 1 && (!oda.ag || oda.ag.acik()) ? 'Bağlantı bekleniyor… Kurucunun telefonuna ulaşılamıyor.' : 'Bağlantı bekleniyor… İnternetini denetle.';
+  if (serit.textContent !== yazi) serit.textContent = yazi;
+  serit.hidden = false;
+}
+
+// Hamle yoldayken yeniden basılamaz ama ekran solmaz; yalnız basılan düğme belli olur. Uzarsa ötekiler soluklaşır.
+let basilan = null, gecikmeSaati = null;
+addEventListener('click', o => { if (!document.body.classList.contains('gonderiyor')) basilan = o.target.closest?.('.oyun button') ?? null; }, true);
+function gonderiyorCiz(acik) {
+  const b = document.body.classList;
+  if (acik === b.contains('gonderiyor')) return;
+  b.toggle('gonderiyor', acik);
+  clearTimeout(gecikmeSaati);
+  b.remove('gecikti');
+  document.querySelectorAll('.basili').forEach(x => x.classList.remove('basili'));
+  if (!acik) return;
+  basilan?.classList.add('basili');
+  gecikmeSaati = setTimeout(() => b.add('gecikti'), 400);
+}
+setInterval(seritCiz, 1000);
+addEventListener('pointerdown', () => { sonDokunma = performance.now(); }, { passive: true });
+
+// ---- Pencereler ----
+function odaPenceresi() {
+  if (!oda) return;
+  ar.odaPenceresi({
+    g: () => oda?.g, kurucu: oda.rol === 0, kod: oda.kod, isaret: oda.isaret, paylas, kopyala, ...kapi(), istekler: () => oda?.istekler ?? [], cikar: pid => oda?.cikar(pid),
+  }, f => { odaTazele = f; });
+}
+
+function oyunMenusu(o) {
+  const kurucu = oda?.rol === 0;
+  ar.pencere(o.ad, kapat => [
+    e('p', { metin: ar.nasilMetni(o, oda?.g?.mac?.adlar.length ?? 2) }),
+    dugme('Oda ve Oyuncular', () => { kapat(); odaPenceresi(); }, 'genis'),
+    dugme('Ayarlar', () => { kapat(); ayarlarAc(); }, 'genis'),
+    kurucu ? dugme('Oyunu Bitir', async () => {
+      kapat();
+      if (oda?.g?.mac?.bitti || await ar.onayla('Maç sayılmadan bitsin mi?', 'Bitir')) cek({ tip: 'menu' });
+    }, 'genis dugme-tehlike') : null,
+  ], { kapatYazi: 'Oyuna Dön' });
+}
+
+function ayarlarAc() {
+  if (!oda) return;
+  ar.ayarPenceresi({
+    kurucu: oda.rol === 0, ad: ayar.ad, titresim: ayar.titresim, hareketAz: ayar.hareketAz,
+    adDegis: a => { const ad = adDuzelt(a); if (ad) { ayarYaz({ ad }); oda?.adDegistir(ad); } return ayar.ad; },
+    titresimDegis: titresim => ayarYaz({ titresim }), hareketDegis: hareketAz => ayarYaz({ hareketAz }),
+    skorSifirla: () => cek({ tip: 'skorSifirla' }), odaKapat: odayiKapat, hepsiniSil,
+  });
+}
+
+async function odayiKapat() {
+  const o = oda;
+  if (!o) return;
+  oda = null;
+  oyunuBirak();
+  await o.odayiKapat();
+  ekran = '';
+  ciz();
+}
+
+async function hepsiniSil() {
+  const o = oda;
+  oda = null;
+  oyunuBirak();
+  await o?.odayiKapat();
+  for (const a of depo.adlar()) depo.sil(a);
+  if (window.caches) for (const ad of await caches.keys()) if (ad.startsWith('yilbasi-oyunlari-')) await caches.delete(ad);
+  const kayit = await navigator.serviceWorker?.getRegistration('./').catch(() => null);
+  await kayit?.unregister();
+  setTimeout(() => location.reload(), 400);
+}
+
+// ---- Ekran açık kalsın ----
+async function uykuAl() {
+  if (uyku || document.hidden || !navigator.wakeLock) return;
+  try {
+    uyku = await navigator.wakeLock.request('screen');
+    uyku.addEventListener('release', () => { uyku = null; });
+    if (!calisan) uykuBirak();
+  } catch { uyku = null; }
+}
+function uykuBirak() { uyku?.release().catch(() => {}); uyku = null; }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { oda?.pagehide(); return; }
+  oda?.uyandir();
+  surumeBak();
+  if (calisan) uykuAl();
+});
+addEventListener('pagehide', () => oda?.pagehide());
+addEventListener('pageshow', o => { if (o.persisted) location.reload(); });
+addEventListener('online', () => oda?.uyandir());
+
+// Geri tuşu oyunu kapatmaz: pencereyi kapatır, maçta oyun menüsünü açar, lobide menüye döner.
+addEventListener('popstate', () => {
+  if (!oda) return;
+  const p = [...document.querySelectorAll('dialog[open]')].at(-1), lobide = oda.g?.sahne === 'lobi' && oda.rol === 0;
+  if (!p && !calisan && !lobide) return;            // ana menüde bir kez daha basınca çıkar
+  history.pushState({ yo: 1 }, '');
+  if (p) p.close();
+  else if (calisan) oyunMenusu(calisan.oyun);
+  else cek({ tip: 'menu' });
+});
+
+const gecSor = () => ar.onayla('Şimdiki odadan çıkıp davet edildiğin odaya geçilsin mi?', 'Geç');
+// Kod aynı olsa da bağlantı başka kurucuyu gösteriyorsa sormadan geçilmez. Kurucusu daha belli olmayan odada
+// (elle yazılan kod, onay beklerken) bağlantı zaten daha güvenilirdir; soru gerekmez.
+async function kurucuSor(kayit, iz) {
+  const bilinen = kayit.kurucu ? await izUret(kayit.kurucu) : kayit.iz;
+  return !bilinen || bilinen === iz
+    || ar.onayla('Bu bağlantı aynı kodu taşıyor ama başka bir kurucunun odasına götürüyor. Şimdiki odadan çıkıp ona geçilsin mi? Bağlantıyı gönderene güvenmiyorsan odada kal.', 'Geç', 'Odada Kal');
+}
+let basladi = false;
+addEventListener('hashchange', async () => {
+  davetOku();
+  if (!davet || !basladi) return;
+  if (davet.kod === oda?.kod) {
+    const { kod, iz } = davet, simdiki = oda;
+    davet = null;
+    // Aynı odanın bağlantısı: kurucu ona uymuyorsa (elle katılırken yanlış kurucu onaylanmış olabilir) sorup geç.
+    if (!iz || oda.rol !== 1 || await oda.kurucuUyar(iz) || !await kurucuSor(oda.kayit, iz)) return;
+    if (oda === simdiki) odaAc(1, kod, iz);
+    return;
+  }
+  const yeni = davet;
+  if (oda) {
+    if (!await gecSor()) { davet = null; return; }
+    await odayiKapat();
+    davet = yeni;
+  }
+  ekran = '';
+  ciz();
+});
+
+// ---- Başlat ----
+(async () => {
+  await telefonSec();
+  depo = depoKur('yo:' + (telefon ? `t${telefon}:` : ''));
+  ayarOku();
+  davetOku();
+  sahne.sahneKur();
+  [oyunlar, efekt] = await Promise.all([oyunlariYukle(), efektYukle()]);
+  sahne.sahneBagla({ titret, efekt });
+  hareketUygula();
+  const k = depo.al('oda');
+  const gecerli = k && (k.rol === 0 || k.rol === 1) && typeof k.kod === 'string' && davetCoz(k.kod)?.kod === k.kod;
+  // Soru ekrandayken başka bir bağlantı açılırsa yanıt ona sayılmaz, yeniden bakılır.
+  let d, don;
+  do {
+    d = davet;
+    if (!gecerli) don = null;
+    else if (!d) don = {};
+    else if (d.kod !== k.kod) don = await gecSor() ? null : {};
+    else don = !d.iz || k.rol === 0 || await kurucuSor(k, d.iz) ? { iz: d.iz } : {};
+  } while (davet !== d);
+  basladi = true;
+  if (don) odaAc(k.rol, k.kod, don.iz ?? null);
+  else ciz();
+  surumKur().catch(h => console.info('Çevrim dışı kopya kurulamadı', h));
+})().catch(h => { console.error(h); hata('Uygulama açılamadı.', 'Yenile', () => location.reload()); });
