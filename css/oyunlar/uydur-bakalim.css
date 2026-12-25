@@ -1,0 +1,53 @@
+/* us-*: Uydur Bakalım, Harf Fırtınası ve Çiz ve Tahmin Et'in ortak parçaları */
+.us-serit { display: grid; gap: 6px; }
+.us-az { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.us-cok { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.us-cip { display: flex; align-items: center; gap: 5px; min-width: 0; height: 36px; padding: 0 8px; border-radius: 12px; background: var(--kart); border: 1px solid var(--cizgi); font-size: .85rem; }
+.us-nokta { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.us-ad { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.us-im { flex: none; font-size: .8rem; color: var(--yesil); }
+.us-cip b { flex: none; color: var(--altin); font-variant-numeric: tabular-nums; }
+.us-cikti { opacity: .4; text-decoration: line-through; }
+.us-sayac { margin-left: auto; min-width: 2.4em; text-align: right; font-size: 1.2rem; }
+.us-sayac.az { color: #ff8f94; }
+.us-alt { position: sticky; bottom: 0; z-index: 2; padding: 8px 0 env(safe-area-inset-bottom); border-radius: 24px; background: linear-gradient(var(--zemin), var(--zemin)) content-box; }
+.us-alt:has(> .dugme[hidden]:only-child) { display: none; }
+
+/* Telefon klavyesi açıkken sahne, görünen alanı tam kaplar */
+.us-klavye { position: fixed !important; z-index: 20; top: var(--us-ust); left: 0; right: 0; height: var(--us-yuk); padding: 8px 12px; overflow-y: auto; overscroll-behavior: contain; background: linear-gradient(var(--zemin2), var(--zemin)); }
+.us-klavye .ub-ipucu, .us-klavye .ub-masa { display: none; }
+.us-klavye > .kart { flex: none; }
+
+.ub-sahne { position: relative; display: flex; flex-direction: column; gap: 12px; }
+.ub-soru { background: linear-gradient(150deg, #33266b, var(--kart)); }
+.ub-son { border-color: var(--altin); background: linear-gradient(150deg, #6b4a12, var(--kart)); }
+.ub-ust { min-height: 28px; }
+.ub-kat { background: var(--altin); color: #2a1a00; font-weight: 700; }
+.ub-metin { font-size: 1.2rem; font-weight: 700; line-height: 1.35; }
+.ub-baslik { font-weight: 700; }
+.ub-zarf { position: relative; margin-top: 18px; padding: 40px 16px 18px; border-radius: 10px; text-align: center; color: #3a2608; background: linear-gradient(160deg, #f8e6bd 50%, #ecd19a 50%); animation: ub-dus .35s ease-out; }
+.ub-muhur { position: absolute; left: 50%; top: -20px; display: grid; place-items: center; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; background: #b3202c; border: 3px dashed #d4545d; font-size: 1.5rem; animation: ub-bas .35s ease-out; }
+.ub-yalanim { font-weight: 700; overflow-wrap: anywhere; }
+.ub-masa { display: flex; justify-content: center; gap: 10px; min-height: 44px; font-size: 1.9rem; }
+.ub-kapali { animation: ub-dus .35s ease-out; }
+
+.ub-liste { display: flex; flex-direction: column; gap: 8px; }
+.ub-secenek { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; text-align: left; font-weight: 600; overflow-wrap: anywhere; animation: ub-dagit .3s ease-out backwards; }
+.ub-secenek small { flex: none; color: var(--soluk); }
+
+.ub-acik { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border-radius: 14px; background: var(--kart); border: 1px solid var(--cizgi); overflow-wrap: anywhere; }
+.ub-acik small { color: var(--soluk); }
+.ub-acik .ub-kanan { color: var(--metin); font-weight: 700; }
+.ub-acik-ust { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ub-dogru { border: 2px solid var(--altin); background: linear-gradient(120deg, #5a4514, #2c3a63); }
+.ub-damga { flex: none; padding: 1px 7px; border: 2px solid #ff9a9f; border-radius: 6px; color: #ff9a9f; font-size: .72rem; font-weight: 900; transform: rotate(-6deg); }
+.ub-dogru .ub-damga { border-color: var(--altin); color: var(--altin); transform: none; }
+.ub-gir { animation: ub-ac .35s cubic-bezier(.2, 1.5, .5, 1) backwards; }
+.ub-sonra { display: flex; flex-direction: column; gap: 6px; }
+.ub-soz { color: var(--altin); font-weight: 700; }
+.ub-elpuan { font-weight: 700; }
+
+@keyframes ub-dus { from { transform: translateY(-46px) rotate(-8deg); opacity: 0; } }
+@keyframes ub-bas { from { transform: scale(2.2); opacity: 0; } }
+@keyframes ub-dagit { from { transform: translate(40px, -24px) rotate(5deg); opacity: 0; } }
+@keyframes ub-ac { from { transform: scale(1.25) rotate(3deg); opacity: 0; } }

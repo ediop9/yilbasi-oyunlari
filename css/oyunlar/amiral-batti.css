@@ -1,0 +1,143 @@
+.oyun-amiral-batti { gap: 8px; }
+.oyun-amiral-batti .durum-yazi { min-height: 28px; text-align: center; font-weight: 700; font-size: 1.05rem; }
+.oyun-amiral-batti .benim-siram { color: var(--altin); }
+.oyun-amiral-batti .deniz-adi { font-weight: 700; font-size: .95rem; overflow-wrap: anywhere; }
+
+.oyun-amiral-batti .deniz {
+  position: relative; display: grid; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px;
+  background: linear-gradient(160deg, #1c5b91, #0f3767 60%, #0b2a52); border: 1px solid #5c93c9;
+}
+.oyun-amiral-batti .kare {
+  position: relative; z-index: 2; min-width: 0; min-height: 0; padding: 0; margin: 0; background: none; display: block; aspect-ratio: 1;
+  border: 0; border-right: 1px solid rgb(150 200 245 / .28); border-bottom: 1px solid rgb(150 200 245 / .28);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.oyun-amiral-batti button.kare { cursor: pointer; }
+.oyun-amiral-batti button.kare:disabled { cursor: default; }
+.oyun-amiral-batti .kare.nisan { background: rgb(255 207 92 / .3); outline: 3px solid var(--altin); outline-offset: -3px; }
+.oyun-amiral-batti .kare.nisan::after { content: ''; position: absolute; inset: 34%; border-radius: 50%; background: var(--altin); }
+.oyun-amiral-batti .kare.alan { background: rgb(93 255 176 / .3); }
+.oyun-amiral-batti .kare.yeni { background: rgb(255 207 92 / .4); }
+.oyun-amiral-batti .isaret { position: absolute; inset: 8%; width: 84%; height: 84%; pointer-events: none; }
+.oyun-amiral-batti .gemi { position: absolute; z-index: 1; transform-origin: 0 0; pointer-events: none; }
+.oyun-amiral-batti .gemi.secili { filter: drop-shadow(0 0 5px var(--altin)); }
+.oyun-amiral-batti .gemi.batmis { opacity: .5; }
+.oyun-amiral-batti .sonar-izi {
+  position: absolute; z-index: 3; pointer-events: none; padding: 1px 4px; border: 2px dashed #5dffb0; border-radius: 6px;
+  color: #a4ffd3; font-size: 12px; line-height: 1.1; font-weight: 800; text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+.oyun-amiral-batti .soluk-deniz { opacity: .65; }
+
+.oyun-amiral-batti .deniz-cerceve { position: relative; width: 100%; max-width: 400px; margin: 0 auto; padding: 15px 0 0 13px; }
+.oyun-amiral-batti .harfler, .oyun-amiral-batti .sayilar { position: absolute; display: flex; font-size: 12px; line-height: 14px; color: var(--soluk); }
+.oyun-amiral-batti .harfler { left: 13px; right: 0; top: 0; }
+.oyun-amiral-batti .sayilar { left: 0; top: 15px; bottom: 0; width: 12px; flex-direction: column; }
+.oyun-amiral-batti .harfler span, .oyun-amiral-batti .sayilar span { flex: 1; display: grid; place-items: center; }
+
+/* Yerleştirme */
+.oyun-amiral-batti .gemi-secimi { display: flex; gap: 6px; }
+.oyun-amiral-batti .gemi-karti { flex: 1; min-width: 0; min-height: 52px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.oyun-amiral-batti .gemi-karti img { width: 90%; height: 18px; object-fit: contain; }
+.oyun-amiral-batti .gemi-karti small { font-weight: 600; white-space: nowrap; }
+.oyun-amiral-batti .uclu > .dugme { padding: 10px 4px; }
+
+/* 2 kişi: alttaki küçük deniz */
+.oyun-amiral-batti .alt-bilgi { display: flex; gap: 12px; align-items: flex-start; }
+.oyun-amiral-batti .kucuk-deniz { flex: none; width: 44%; max-width: 170px; padding: 0; border: 2px solid var(--cizgi); border-radius: 10px; background: none; cursor: pointer; touch-action: manipulation; }
+.oyun-amiral-batti .yan-bilgi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
+.oyun-amiral-batti .yan-bilgi small { color: var(--soluk); }
+.oyun-amiral-batti .son-olay { font-size: .9rem; font-weight: 700; }
+.oyun-amiral-batti .siluetler { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.oyun-amiral-batti .siluetler i { height: 7px; border-radius: 3px 6px 6px 3px; background: #c9d6ff; }
+.oyun-amiral-batti .siluetler i.batik { background: none; border: 1px solid #e88; opacity: .75; }
+
+/* 3-6 kişi */
+.oyun-amiral-batti .sekmeler { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.oyun-amiral-batti .sekme {
+  min-width: 0; min-height: 48px; padding: 5px 7px; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: left;
+  border: 1px solid var(--cizgi); border-radius: 10px; background: var(--kart); color: var(--metin); font: inherit; font-size: .85rem; cursor: pointer; touch-action: manipulation;
+}
+.oyun-amiral-batti .sekme.secili { outline: 3px solid var(--altin); outline-offset: -3px; background: var(--kart2); }
+.oyun-amiral-batti .sekme.battigitti { opacity: .55; }
+.oyun-amiral-batti .sekme-ad { display: flex; justify-content: space-between; gap: 4px; }
+.oyun-amiral-batti .sekme-ad b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oyun-amiral-batti .tur-paneli { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.oyun-amiral-batti .tur-paneli, .oyun-amiral-batti .son-denizler { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.oyun-amiral-batti .mini { min-width: 0; display: flex; flex-direction: column; gap: 4px; text-align: center; font-size: .9rem; }
+.oyun-amiral-batti .mini b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oyun-amiral-batti .tur-ozeti { font-size: .9rem; }
+
+/* Kısa ekranda ana düğme kaydırmadan görünsün */
+.oyun-amiral-batti > .dugme-ana { position: sticky; bottom: 8px; z-index: 4; box-shadow: 0 -4px 14px rgb(11 20 48 / .8); }
+/* 3-6 kişide deniz boya da uyar: düğme ve geçen turun özeti kısa ekranda altta kalmaz. */
+.oyun-amiral-batti:has(> .sekmeler) .deniz-cerceve { max-width: min(400px, calc(100dvh - 348px)); }
+
+/* ==== Harekât haritası görünümü: koyu deniz, radar ızgarası, çelik panel ==== */
+.oyun-amiral-batti {
+  --celik: #8fa1b8; --radar: #7fe0c0; --altin: #ffc04a; --cizgi: #56677f;
+}
+.oyun-amiral-batti .deniz {
+  border: 2px solid #5f7189; border-radius: 4px; box-shadow: 0 0 0 1px #05090f, inset 0 0 34px rgb(0 0 0 / .75);
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 calc(12.5% - 1px), rgb(127 224 192 / .2) calc(12.5% - 1px) 12.5%),
+    radial-gradient(circle at 50% 45%, #12384a, #0a2233 58%, #05111d);
+}
+.oyun-amiral-batti .kare { border-color: rgb(127 224 192 / .26); }
+.oyun-amiral-batti .deniz-cerceve { padding: 19px 3px 3px 17px; border: 1px solid #66788f; border-radius: 6px; background: linear-gradient(#3b485b, #202b3b); box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 4px 14px rgb(0 0 0 / .5); }
+.oyun-amiral-batti :is(.harfler, .sayilar) { color: #dbe7f2; font: 700 12px/18px ui-monospace, "Roboto Mono", monospace; }
+.oyun-amiral-batti .harfler { left: 17px; right: 3px; top: 1px; }
+.oyun-amiral-batti .sayilar { left: 1px; top: 19px; bottom: 3px; width: 15px; }
+/* Radar ışını yalnız hedef denizde döner. */
+.oyun-amiral-batti .deniz.hedef::before {
+  content: ''; position: absolute; inset: -21%; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0 78%, rgb(127 224 192 / .05) 80%, rgb(127 224 192 / .3) 100%); animation: ab-radar 7s linear infinite;
+}
+@keyframes ab-radar { to { transform: rotate(360deg); } }
+/* Nişangâh */
+.oyun-amiral-batti .kare.nisan { background: rgb(255 86 48 / .18); outline: 0; z-index: 3; }
+.oyun-amiral-batti .kare.nisan::before { content: ''; position: absolute; inset: 9%; border: 2.5px solid #ff6a3d; border-radius: 50%; box-shadow: 0 0 8px rgb(255 90 40 / .8); }
+.oyun-amiral-batti .kare.nisan::after {
+  inset: -6%; border-radius: 0; background:
+    linear-gradient(#ffd9c8, #ffd9c8) 50% 0 / 2.5px 32% no-repeat, linear-gradient(#ffd9c8, #ffd9c8) 50% 100% / 2.5px 32% no-repeat,
+    linear-gradient(#ffd9c8, #ffd9c8) 0 50% / 32% 2.5px no-repeat, linear-gradient(#ffd9c8, #ffd9c8) 100% 50% / 32% 2.5px no-repeat,
+    radial-gradient(circle, #ff6a3d 0 2.5px, transparent 3px);
+}
+.oyun-amiral-batti .kare.yeni { background: rgb(255 192 74 / .3); }
+.oyun-amiral-batti .isaret { inset: 2%; width: 96%; height: 96%; }
+.oyun-amiral-batti .gemi { filter: drop-shadow(0 2px 3px rgb(0 0 0 / .7)); }
+.oyun-amiral-batti .gemi.secili { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px var(--altin)); }
+.oyun-amiral-batti .gemi.batmis { opacity: .8; filter: grayscale(1) brightness(.55); }
+
+.oyun-amiral-batti .durum-yazi { padding: 5px 10px; border-left: 4px solid var(--celik); border-radius: 3px; background: linear-gradient(90deg, rgb(52 66 86 / .9), rgb(24 34 48 / .85)); letter-spacing: .01em; }
+.oyun-amiral-batti .durum-yazi.benim-siram { border-left-color: #ff6a3d; }
+.oyun-amiral-batti .dugme {
+  border: 1px solid #76889f; border-radius: 7px; color: #f3f7fb; background: linear-gradient(#53647b, #2e3b4e);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), inset 0 -2px 0 rgb(0 0 0 / .3), 0 2px 5px rgb(0 0 0 / .4);
+}
+.oyun-amiral-batti .dugme.dugme-ana { border-color: #ff8a5c; color: #fff; background: linear-gradient(#cf4a1d, #8c2410); font-weight: 800; letter-spacing: .03em; }
+.oyun-amiral-batti .dugme:disabled { color: #aebccd; border-color: #45546a; background: linear-gradient(#2c3849, #1f2937); box-shadow: none; }
+.oyun-amiral-batti .gemi-karti.secili { outline: 2px solid var(--altin); outline-offset: -2px; background: linear-gradient(#64768f, #3b4a60); }
+.oyun-amiral-batti .gemi-karti img { width: 96%; height: 22px; }
+.oyun-amiral-batti .gemi-karti small { font-size: .75rem; letter-spacing: -.01em; }
+.oyun-amiral-batti .kucuk-deniz { border-radius: 6px; border-color: #66788f; }
+.oyun-amiral-batti .sekme { border-radius: 6px; border-color: #56677f; background: linear-gradient(#37465b, #212c3c); }
+.oyun-amiral-batti .sekme.secili { background: linear-gradient(#566a84, #33425a); }
+.oyun-amiral-batti .siluetler i { flex: none; border-radius: 2px 7px 7px 2px; background: linear-gradient(#cfdae8, #8296ae); }
+.oyun-amiral-batti .siluetler.adli { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 6px; }
+.oyun-amiral-batti .siluetler.adli span { display: flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 600; line-height: 1.15; }
+.oyun-amiral-batti .siluetler.adli .batti { color: #ff9d86; text-decoration: line-through; }
+.oyun-amiral-batti .yan-bilgi small { color: #b9c8d8; }
+.oyun-amiral-batti .son-olay { padding: 5px 8px; border-left: 3px solid #ff6a3d; background: rgb(10 16 25 / .7); }
+.oyun-amiral-batti .son-olay:empty { display: none; }
+.oyun-amiral-batti .yan-bilgi { padding: 6px 8px; border: 1px solid #45566d; border-radius: 6px; background: rgb(16 25 37 / .86); }
+/* Sonuç ekranında da köy ve ampuller görünmez. */
+body:has(.oyun-amiral-batti) #sahne:not(.sa-mod-savas) { background: linear-gradient(#070b14, #162030 45%, #0b1724); }
+body:has(.oyun-amiral-batti) #sahne:not(.sa-mod-savas) > :is(.sa-koy, .sa-ampul, .sa-isik, .sa-parlak, .sa-yildiz, .sa-ay) { display: none; }
+/* 2 kişi: son atışın sonucu düğmelerin hemen altında; alt panel kısa ekrana kaydırmadan sığar. */
+.oyun-amiral-batti .son-olay { padding: 4px 10px; line-height: 1.3; }
+.oyun-amiral-batti .kucuk-deniz { width: 40%; }
+.oyun-amiral-batti .yan-bilgi { align-self: stretch; justify-content: center; }
+@media (max-height: 700px) {
+  .oyun-amiral-batti:has(> .alt-bilgi) > .deniz-cerceve { max-width: max(290px, calc(100dvh - 370px)); }
+  .oyun-amiral-batti .kucuk-deniz { width: 30%; }
+}

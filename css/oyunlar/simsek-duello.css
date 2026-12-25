@@ -1,0 +1,96 @@
+.oyun-simsek-duello .sd-dizi { position: relative; display: flex; justify-content: space-around; padding: 10px 4px 2px; }
+.oyun-simsek-duello .sd-dizi::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 10px; border-top: 2px solid #4d5f9c; border-radius: 50%; }
+.oyun-simsek-duello .sd-ampul { --r: #ffcf5c; position: relative; width: 17px; height: 24px; border-radius: 50% 50% 48% 48% / 40% 40% 60% 60%; background: #33457f; border: 2px solid #5267a8; }
+.oyun-simsek-duello .sd-ampul::before { content: ''; position: absolute; left: 3px; right: 3px; top: -6px; height: 5px; border-radius: 2px; background: #6f82bd; }
+.oyun-simsek-duello .sd-renk-1 { --r: #7fb8ff; }
+.oyun-simsek-duello .sd-renk-2 { --r: #ff9f43; }
+.oyun-simsek-duello .sd-renk-3 { --r: #ff6a70; }
+.oyun-simsek-duello .sd-renk-4 { --r: #4fc98a; }
+.oyun-simsek-duello .sd-ampul.yanik { background: var(--r); border-color: #fff; box-shadow: 0 0 14px 3px var(--r); }
+.oyun-simsek-duello .sd-ampul.sonuk { opacity: .45; }
+.oyun-simsek-duello .sd-ampul.simdi { border-color: var(--altin); }
+
+.oyun-simsek-duello .sd-tur-kart { align-items: center; text-align: center; padding: 20px 16px; }
+.oyun-simsek-duello .sd-tur-simge { font-size: 4rem; line-height: 1.15; }
+.oyun-simsek-duello .sd-son { background: var(--altin); color: #2a1a00; font-weight: 800; }
+.oyun-simsek-duello .sd-derecem { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.oyun-simsek-duello .sd-hazir { min-height: 72px; font-size: 1.2rem; }
+.oyun-simsek-duello .sd-puanlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 6px; }
+.oyun-simsek-duello .sd-puan { min-width: 0; display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--kart); border: 1px solid var(--cizgi); }
+.oyun-simsek-duello .sd-puan b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oyun-simsek-duello .sd-puan strong { color: var(--altin); }
+.oyun-simsek-duello .sd-puan.ben { border-color: var(--altin); }
+
+.oyun-simsek-duello .sd-sonuc, .oyun-simsek-duello .sd-ozet { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.oyun-simsek-duello .sd-sonuc li { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 12px; border-radius: 12px; background: var(--kart); border: 1px solid var(--cizgi); }
+.oyun-simsek-duello .sd-sonuc li.ilk { border-color: var(--altin); }
+.oyun-simsek-duello .sd-sonuc li > :not(.sd-cubuk) { position: relative; }
+.oyun-simsek-duello .sd-cubuk { position: absolute; inset: 0 auto 0 0; background: #2f468c; transform-origin: 0 50%; }
+.oyun-simsek-duello li.ilk .sd-cubuk { background: #6a4d10; }
+.oyun-simsek-duello .sd-yeni .sd-cubuk { animation: sd-uza .7s ease-out both; }
+@keyframes sd-uza { from { transform: scaleX(0); } }
+.oyun-simsek-duello .sd-no { flex: none; width: 24px; text-align: center; font-weight: 800; }
+.oyun-simsek-duello .sd-sonuc b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oyun-simsek-duello .sd-derece { font-size: .88rem; text-align: right; font-variant-numeric: tabular-nums; }
+.oyun-simsek-duello .sd-arti { flex: none; min-width: 28px; text-align: right; color: var(--altin); }
+.oyun-simsek-duello .sd-ozet li { display: flex; gap: 10px; padding: 7px 12px; border-radius: 10px; background: var(--kart); }
+.oyun-simsek-duello .sd-ozet li > :first-child { flex: none; width: 24px; color: var(--soluk); }
+.oyun-simsek-duello .sd-ozet b { flex: 1; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+
+/* Ölçüm ekranı: bütün ekran, hareketsiz zemin */
+.oyun-simsek-duello .sd-olcum {
+  position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+  padding: 24px 14px; background: #0b1430; touch-action: none; user-select: none; -webkit-user-select: none; text-align: center;
+}
+.oyun-simsek-duello .sd-yonerge { font-size: 1.15rem; font-weight: 700; }
+.oyun-simsek-duello .sd-sayim { width: 200px; height: 200px; }
+.oyun-simsek-duello .sd-gosterge { font-weight: 700; }
+.oyun-simsek-duello .sd-iri { font-size: 1.35rem; }
+.oyun-simsek-duello .sd-buyuk { font-size: 3rem; line-height: 1.1; }
+.oyun-simsek-duello .sd-gok { display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; }
+.oyun-simsek-duello .sd-fisek { font-size: 9rem; line-height: 1.1; visibility: hidden; }
+.oyun-simsek-duello .sd-patladi { background: #d99a1c; color: #1d1200; }
+.oyun-simsek-duello .sd-patladi .sd-fisek { visibility: visible; }
+
+.oyun-simsek-duello .sd-tablo { display: grid; gap: 10px; width: min(100%, 420px); }
+.oyun-simsek-duello .sd-dort { grid-template-columns: repeat(4, 1fr); }
+.oyun-simsek-duello .sd-uc { grid-template-columns: repeat(3, 1fr); }
+.oyun-simsek-duello .sd-kare, .oyun-simsek-duello .sd-isik, .oyun-simsek-duello .sd-dur { position: relative; padding: 0; border: 2px solid var(--cizgi); color: var(--metin); font: inherit; touch-action: none; cursor: pointer; }
+.oyun-simsek-duello .sd-kare { aspect-ratio: 1; min-width: 0; border-radius: 16px; background: var(--kart2); font-size: 2.3rem; line-height: 1; }
+.oyun-simsek-duello .sd-dort .sd-kare { background: #e4eaff; color: #14224d; }
+.oyun-simsek-duello .sd-dort svg { display: block; width: 78%; height: 78%; margin: auto; pointer-events: none; }
+.oyun-simsek-duello .sd-kare > span:first-child { pointer-events: none; }
+.oyun-simsek-duello .sd-sayi { font-size: 2.5rem; font-weight: 800; }
+.oyun-simsek-duello .sd-sonmus { opacity: .2; }
+.oyun-simsek-duello .sd-yanlis { animation: sd-salla .2s linear; border-color: var(--kirmizi); }
+@keyframes sd-salla { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.oyun-simsek-duello .sd-ceza { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); padding: 2px 8px; border-radius: 8px; background: #a92832; color: #fff; font-size: .85rem; line-height: 1.3; font-weight: 800; white-space: nowrap; pointer-events: none; }
+
+.oyun-simsek-duello .sd-isiklar { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; width: min(100%, 380px); }
+.oyun-simsek-duello .sd-isik { --r: #ffcf5c; width: 100px; height: 124px; border-radius: 50% 50% 48% 48% / 42% 42% 58% 58%; border: 4px solid var(--r); background: #16224c; font-size: 2.6rem; }
+.oyun-simsek-duello .sd-isik span { pointer-events: none; opacity: .55; }
+.oyun-simsek-duello .sd-acik .sd-isik span { opacity: .85; }
+.oyun-simsek-duello .sd-isik-1 { --r: #7fb8ff; }
+.oyun-simsek-duello .sd-isik-2 { --r: #ff9f43; }
+.oyun-simsek-duello .sd-isik-3 { --r: #ff6a70; }
+.oyun-simsek-duello .sd-isik-4 { --r: #4fc98a; }
+.oyun-simsek-duello .sd-isik.sd-yanik { background: var(--r); box-shadow: 0 0 30px 8px var(--r); }
+.oyun-simsek-duello .sd-isik.sd-yanik span { opacity: 1; }
+
+.oyun-simsek-duello .sd-sayac { font-size: 5rem; font-variant-numeric: tabular-nums; }
+.oyun-simsek-duello .sd-dur { width: min(80vw, 260px); height: min(80vw, 260px); border-radius: 50%; border: 8px solid #ff9a9e; background: #c5303a; color: #fff; font-size: 2.6rem; font-weight: 800; }
+.oyun-simsek-duello .sd-dur.sd-kapali { opacity: .35; }
+
+/* Kısa ekranda ana düğme kaydırmadan görünsün */
+.oyun-simsek-duello > .dugme-ana { position: sticky; bottom: 8px; z-index: 4; box-shadow: 0 -4px 14px rgb(11 20 48 / .8); }
+/* Kalabalıkta kısa ekran: satırlar sıkışır, yapışkan düğme son satırı örtmez. */
+@media (max-height: 760px) {
+  .oyun-simsek-duello:has(.sd-sonuc > :nth-child(4)) { gap: 8px; }
+  .oyun-simsek-duello .sd-sonuc:has(> :nth-child(4)) { gap: 4px; }
+  .oyun-simsek-duello .sd-sonuc:has(> :nth-child(4)) li { min-height: 38px; padding: 3px 12px; }
+  .oyun-simsek-duello .sd-sonuc:has(> :nth-child(4)) ~ .sd-puanlar .sd-puan { padding: 2px 10px; }
+}
+@media (min-height: 820px) {
+  .oyun-simsek-duello .sd-tur-kart { padding: 44px 16px; gap: 16px; }
+  .oyun-simsek-duello .sd-tur-simge { font-size: 5.4rem; }
+}

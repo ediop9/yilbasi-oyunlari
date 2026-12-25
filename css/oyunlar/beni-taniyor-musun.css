@@ -1,0 +1,21 @@
+@import url("./ortak-anlatma.css");
+
+.oy .bt-no { flex: 1; min-width: 0; text-align: center; line-height: 1.25; }
+.oy .bt-no small { display: block; color: var(--altin); }
+.oy .bt-soru { min-height: 116px; padding: 14px; }
+.oy .bt-metin { font-size: 1.35rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.oy .bt-siklar { display: flex; flex-direction: column; gap: 8px; }
+.oy .bt-adlar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.oy .bt-sik { min-height: 54px; overflow-wrap: anywhere; }
+.oy .bt-adlar .bt-sik { min-height: 60px; }
+.oy .bt-sik.secili { background: #8a6100; }
+.oy .bt-joker { border-color: var(--altin); }
+.oy .bt-joker.secili { background: var(--altin); color: #2a1a00; outline-color: #fff; }
+.oy .bt-acik { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 48px; padding: 8px 12px; border: 2px solid var(--cizgi); border-radius: 14px; background: var(--kart); font-weight: 600; overflow-wrap: anywhere; }
+.oy .bt-acik.bt-dogru { border-color: var(--altin); background: #4b3a12; font-weight: 800; }
+.oy .bt-pullar { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.oy .bt-pul { display: inline-flex; align-items: center; }
+.oy .bt-puan { font-size: 1.4rem; color: var(--altin); }
+.oy .bt-termo { height: 18px; border-radius: 9px; background: var(--kart2); overflow: hidden; }
+.oy .bt-dolu { height: 100%; border-radius: 9px; background: linear-gradient(90deg, #ff8a8f, var(--altin)); transform-origin: left; animation: bt-dol 1.4s ease-out; }
+@keyframes bt-dol { from { transform: scaleX(0); } }
