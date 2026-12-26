@@ -1,5 +1,7 @@
 // Konuşmanın yedek yolu: telefonlar doğrudan bağlanamazsa ses Opus ile sıkıştırılıp odanın şifreli kanallarından gider.
 // Paket kaybolabilir ya da geç gelir: eski paket atılır, küçük bir tampon titremeyi örter. Sessizlikte bir şey yollanmaz.
+import { sinirla } from './guclendir.js';
+
 const HIZ = 48000, KARE_US = 60000, TOPLU = 4, ESIK = 0.0025, KUYRUK_MS = 900, TAMPON = 0.25, EN_COK_BIRIKEN = 1.2;
 const b64 = b => btoa(String.fromCharCode(...b));
 const coz = m => Uint8Array.from(atob(m), h => h.charCodeAt(0));
@@ -11,6 +13,8 @@ export class Aktarma {
   constructor(mik, yolla, no = 0) {
     Object.assign(this, { mik, yolla, gerekli: false, no, sonSes: -Infinity, paket: [], calanlar: new Map() });
     this.ctx = new AudioContext({ sampleRate: HIZ, latencyHint: 'interactive' });
+    this.kazanc = this.ctx.createGain();
+    this.kazanc.connect(sinirla(this.ctx)).connect(this.ctx.destination);
     this.hazir = this._kur().catch(h => { console.warn('Yedek ses yolu kurulamadı', h); this.bozuk = true; });
   }
 
@@ -28,6 +32,7 @@ export class Aktarma {
     this.kaynak.connect(this.dugum).connect(this.ctx.destination);      // çıkışı sessizdir; düğüm çalışsın diye bağlanır
     this.uyandir();
   }
+  duzey(x) { this.kazanc.gain.value = x; }
   uyandir() { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => { /* ilk dokunuşta açılır */ }); }
 
   _kare(k) {
@@ -80,7 +85,7 @@ export class Aktarma {
     if (c.zaman < an + 0.01) c.zaman = an + TAMPON;
     const s = this.ctx.createBufferSource();
     s.buffer = b;
-    s.connect(this.ctx.destination);
+    s.connect(this.kazanc);
     s.start(c.zaman);
     c.zaman += b.duration;
   }

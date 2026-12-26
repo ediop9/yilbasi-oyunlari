@@ -177,6 +177,7 @@ function konusmaKur(o) {
     uzaktan: (ne, pid) => mikUzaktan(ne, o.g?.kisiler.find(x => x.pid === pid)?.ad ?? 'Bir oyuncu'),
     sessizler: eski?.kod === o.kod && Array.isArray(eski.l) ? eski.l : [], sakla: l => depo.koy('sessiz', { kod: o.kod, l }),
     kulaklik: depo.al('kulaklik') ?? null, kulaklikSakla: x => depo.koy('kulaklik', x),
+    duzey: Math.min(2, Math.max(0, Number(depo.al('konusmaSesi') ?? 1) || 0)), duzeySakla: x => depo.koy('konusmaSesi', x),
   });
 }
 // Başka bir oyuncu bu telefonun mikrofonuna dokundu.

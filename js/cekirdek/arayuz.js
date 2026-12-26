@@ -192,7 +192,7 @@ export function konusmaPenceresi(s, tazele) {
       k.icinde ? dugme('Konuşmadan Ayrıl', () => k.ayril(), 'genis dugme-tehlike') : null].filter(Boolean));
   };
   kur();
-  const d = pencere('Sesli Konuşma', [govde]);
+  const d = pencere('Sesli Konuşma', [duzey('Konuşma sesi', Math.round((s.k()?.duzey ?? 1) * 100), x => s.k()?.duzeySec(x / 100), 200), govde]);
   tazele(kur);
   d.addEventListener('close', () => tazele(null));
   return d;
@@ -311,6 +311,15 @@ export function sonuc({ g, kurucu, rovans, menuye }) {
   };
 }
 
+const duzey = (yazi, deger, degis, enCok = 100) => {
+  const yaz = v => (v ? `%${v}` : 'Kapalı'), b = e('b', { metin: yaz(deger) });
+  const k = e('input', { type: 'range', min: 0, max: enCok, step: 5, 'aria-label': yazi });
+  k.value = deger;
+  k.addEventListener('input', () => { b.textContent = yaz(Number(k.value)); degis(Number(k.value), false); });
+  k.addEventListener('change', () => degis(Number(k.value), true));
+  return e('label', { sinif: 'anahtar duzey' }, e('span', { metin: yazi }), b, k);
+};
+
 export function ayarPenceresi(s) {
   const adKutu = e('input', { type: 'text', id: 'ayar-ad', maxlength: 20, autocomplete: 'off' });
   adKutu.value = s.ad;
@@ -321,14 +330,7 @@ export function ayarPenceresi(s) {
     k.addEventListener('change', () => degis(k.checked));
     return e('label', { sinif: 'anahtar' }, e('span', { metin: yazi }), k);
   };
-  const duzey = (yazi, deger, degis) => {
-    const yaz = v => (v ? `%${v}` : 'Kapalı'), b = e('b', { metin: yaz(deger) });
-    const k = e('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': yazi });
-    k.value = deger;
-    k.addEventListener('input', () => { b.textContent = yaz(Number(k.value)); degis(Number(k.value), false); });
-    k.addEventListener('change', () => degis(Number(k.value), true));
-    return e('label', { sinif: 'anahtar duzey' }, e('span', { metin: yazi }), b, k);
-  };
+
   return pencere('Ayarlar', kapat => [
     e('label', { for: 'ayar-ad', metin: 'Adın' }), adKutu,
     duzey('Ses düzeyi', s.ses, s.sesDegis),
