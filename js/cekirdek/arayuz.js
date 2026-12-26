@@ -21,7 +21,8 @@ export const dugme = (metin, tikla, sinif = '', oz = {}) =>
 export function pencere(baslik, icerik, { kapatYazi = 'Kapat' } = {}) {
   const d = e('dialog', { sinif: 'pencere', 'aria-label': baslik });
   const kapat = () => { if (d.open) d.close(); };
-  const parcalar = [e('h2', { sinif: 'baslik', metin: baslik }), ...(typeof icerik === 'function' ? icerik(kapat) : icerik), kapatYazi ? dugme(kapatYazi, kapat, 'genis') : null];
+  // Odak başlıkta başlar: yoksa tarayıcı ilk kutuyu seçer ve telefonda klavye kendiliğinden açılır.
+  const parcalar = [e('h2', { sinif: 'baslik', metin: baslik, tabindex: '-1', autofocus: '' }), ...(typeof icerik === 'function' ? icerik(kapat) : icerik), kapatYazi ? dugme(kapatYazi, kapat, 'genis') : null];
   d.append(...parcalar.flat().filter(Boolean));
   d.addEventListener('close', () => d.remove());
   document.body.append(d);
@@ -53,7 +54,7 @@ export const GIZLILIK = [
   'Her oyuncu ile odayı kuran arasında ayrı bir anahtar vardır; odadaki başka bir oyuncu senin kartlarını ya da yanıtlarını çözemez.',
   'Sunucular IP adresini, bağlantı zamanını ve şifreli mesajların yaklaşık boyunu görebilir. Kodu bilen kişi kapını çalabilir ama kurucu “Al” demeden içeri giremez. Kodu ve bağlantıyı yalnız oynayacağın kişilere ver; gece bitince odayı kapatırsan kod da geçersiz olur.',
   'Odayı kuranın telefonunda oyunun gizli bilgileri (örneğin diğer oyuncuların zarları) teknik olarak bulunur; ekranda gösterilmez. Amiral Battı’da gemi yerleri oyun bitene kadar yalnız kendi telefonunuzdadır.',
-  'Sesli konuşma isteğe bağlıdır: mikrofon yalnız “Konuşmaya Katıl” deyince açılır, ayrılınca kapanır. Konuşmadakiler birbirinin mikrofonunu kapatabilir; kendi kapattığın mikrofon ise sana sorulmadan açılmaz. Ses kaydedilmez; telefondan telefona doğrudan ve şifreli gider. Bunun için konuşmaya katılanların telefonları birbirinin IP adresini, adres bulmaya yarayan Google ve Cloudflare sunucuları da seninkini görür.',
+  'Sesli konuşma isteğe bağlıdır: mikrofon yalnız “Konuşmaya Katıl” deyince açılır, ayrılınca kapanır. Konuşmadakiler birbirinin mikrofonunu kapatabilir; kendi kapattığın mikrofon ise sana sorulmadan açılmaz. Ses kaydedilmez; telefondan telefona doğrudan ve şifreli gider. Doğrudan bağlanamazsa oyun iletileri gibi, yalnız odadakilerin çözebildiği şifreli paketlerle aynı genel ileti sunucularından geçer. Doğrudan bağlantı için konuşmaya katılanların telefonları birbirinin IP adresini, adres bulmaya yarayan Google ve Cloudflare sunucuları da seninkini görür.',
   'Adınız, skorlar ve süren oyun yalnız telefonlarınızda saklanır. Kamera, konum ve rehber izni istenmez; reklam ve izleme yoktur.',
 ];
 
@@ -165,7 +166,7 @@ export function odaPenceresi(s, tazele) {
 }
 
 // Sesli konuşma: kendi mikrofonun ve herkes için ayrı ses düğmesi.
-const KONUS_DURUM = { yok: 'konuşmada değil', var: 'konuşmada', kuruluyor: 'bağlanıyor…', bagli: 'bağlı', olmuyor: 'ses bağlantısı kurulamadı' };
+const KONUS_DURUM = { yok: 'konuşmada değil', var: 'konuşmada', kuruluyor: 'bağlanıyor…', bagli: 'bağlı', yedek: 'bağlı (yedek yoldan, ses biraz geç gelir)', olmuyor: 'ses bağlantısı kurulamadı' };
 export const konusDugmesi = tikla => dugme('🎙️ Sesli Konuşma', tikla, 'genis konus-dugme', { hidden: true });
 export function konusmaPenceresi(s, tazele) {
   const govde = e('div', { sinif: 'oda-govde' });
@@ -183,7 +184,7 @@ export function konusmaPenceresi(s, tazele) {
           dugme(mik || !orada ? '🎙️ Mikrofonu' : '🚫 Mikrofonu', () => k.uzaktanMik(x.pid, !mik), 'kucuk-dugme' + (orada && !mik ? ' sessiz' : ''), { disabled: !k.icinde || !orada, 'aria-label': `${x.ad}: ${mik ? 'mikrofonunu herkes için kapat' : 'mikrofonunu aç'}` }),
           dugme(sus ? '🔇 Sesi' : '🔊 Sesi', () => k.sustur(x.pid, !sus), 'kucuk-dugme' + (sus ? ' sessiz' : ''), { 'aria-pressed': String(sus), 'aria-label': `${x.ad}: ${sus ? 'sesini aç' : 'sesini kapat'}` }));
       })),
-      durumlar.includes('olmuyor') ? e('p', { sinif: 'uyari', metin: 'Bazı mobil hatlar telefonların doğrudan bağlanmasına izin vermez. Biriniz Wi‑Fi’ye geçsin; olmazsa birbirinizi telefonla arayın.' }) : null,
+      durumlar.includes('olmuyor') ? e('p', { sinif: 'uyari', metin: 'Telefonlar doğrudan bağlanamadı. Yedek yol için herkeste uygulamanın son sürümü olmalı: uygulamayı kapatıp yeniden açın. Olmazsa biriniz Wi‑Fi’ye geçsin.' }) : null,
       e('p', { sinif: 'soluk kucuk', metin: '🎙️ Mikrofonu: kapatırsan onu kimse duymaz. 🔊 Sesi: kapatırsan yalnız sen duymazsın. Yan yana oturanlar birbirinin sesini kapatsın, yoksa ses çınlar.' }),
       k.icinde ? dugme('Konuşmadan Ayrıl', () => k.ayril(), 'genis dugme-tehlike') : null].filter(Boolean));
   };

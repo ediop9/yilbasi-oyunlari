@@ -1,9 +1,10 @@
 // Sesli konuşma. Ses telefondan telefona gider (WebRTC, uçtan uca şifreli); bağlantı kurma iletileri odanın
-// şifreli kanallarından geçer. Mikrofon yalnız oyuncu "Konuşmaya Katıl" deyince açılır.
+// şifreli kanallarından geçer. Doğrudan bağlanamayan çiftte ses de o kanallardan gider (aktarma.js). Mikrofon yalnız oyuncu "Konuşmaya Katıl" deyince açılır.
 // İleti kaybolabilir: varlık bildirimi yinelenir, yanıtsız teklif yeniden yollanır. Her çiftte kimliği küçük olan arar.
 import { kimlik } from './kripto.js';
+import { Aktarma, aktarmaVar } from './aktarma.js';
 
-const VAR_MS = 4000, YOK_MS = 13000, KURMA_MS = 15000, YINELE_MS = 2500, TOPLA_MS = 2500;
+const VAR_MS = 4000, YOK_MS = 13000, KURMA_MS = 15000, YINELE_MS = 2500, TOPLA_MS = 2500, YEDEK_MS = 3500;
 const simdi = () => performance.now();
 const kisa = (x, n) => typeof x === 'string' && x.length > 0 && x.length <= n;
 
@@ -37,7 +38,7 @@ export class Konusma {
       this.mikAcik = true;
       m.getAudioTracks()[0].addEventListener('ended', () => { if (this.mik === m) this.ayril(); });
       this.oturum = kimlik(12);
-      for (const e of this.esler.values()) Object.assign(e, { deneme: 0, sonraki: 0 });
+      for (const e of this.esler.values()) Object.assign(e, { deneme: 0, sonraki: 0, ilk: simdi() });
       this._varim('');
     } finally { this.isteniyor = false; this._bildir(); }
   }
@@ -46,7 +47,9 @@ export class Konusma {
     if (!this.icinde) return;
     this.yolla('', { t: 'yok' });
     this.oturum = null;
-    for (const e of this.esler.values()) this._kes(e);
+    this.aktarma?.kapat();
+    this.aktarma = null;
+    for (const e of this.esler.values()) { this._kes(e); e.yedek = false; }
     this.mik.getTracks().forEach(t => t.stop());
     this.mik = null;
     this._bildir();
@@ -88,12 +91,12 @@ export class Konusma {
     this._bildir();
   }
 
-  // 'yok' (konuşmada değil) | 'var' (konuşmada, biz değiliz) | 'kuruluyor' | 'bagli' | 'olmuyor'
+  // 'yok' (konuşmada değil) | 'var' (konuşmada, biz değiliz) | 'kuruluyor' | 'bagli' | 'yedek' (ses oda kanalından) | 'olmuyor'
   durum(pid) {
     const e = this.esler.get(pid);
     if (!e) return 'yok';
     if (!this.icinde) return 'var';
-    return e.pc?.connectionState === 'connected' ? 'bagli' : e.deneme >= 2 ? 'olmuyor' : 'kuruluyor';
+    return e.pc?.connectionState === 'connected' ? 'bagli' : e.yedek ? 'yedek' : e.deneme >= 2 ? 'olmuyor' : 'kuruluyor';
   }
   mikKapali(pid) { return this.esler.get(pid)?.mik === false; }
 
@@ -103,13 +106,37 @@ export class Konusma {
     this.iz = iz;
     this.degisti();
   }
-  _varim(hedef) { if (hedef === '') this.sonVar = simdi(); this.yolla(hedef, { t: 'var', o: this.oturum, m: this.mikAcik }); }
+  _varim(hedef) { if (hedef === '') this.sonVar = simdi(); this.yolla(hedef, { t: 'var', o: this.oturum, m: this.mikAcik, a: aktarmaVar() }); }
+
+  // Doğrudan bağlantısı olmayan çiftler için yedek yol. Bir kez açılınca konuşma bitene dek durur; gerekmeyince susar.
+  _yedekBak(an) {
+    let gerekli = false;
+    for (const e of this.esler.values()) {
+      e.yedek = this.icinde && e.akt && aktarmaVar() && !this.aktarma?.bozuk && e.pc?.connectionState !== 'connected' && (e.deneme > 0 || an - e.ilk > YEDEK_MS);
+      if (e.yedek) gerekli = true;
+    }
+    if (gerekli && !this.aktarma) this.aktarma = new Aktarma(this.mik, x => this._sesYolla(x));
+    if (this.aktarma) { this.aktarma.gerekli = gerekli && this.mikAcik; if (gerekli) this.aktarma.uyandir(); }
+  }
+  _sesYolla(x) {
+    if (!this.icinde || !this.mikAcik) return;
+    const l = [...this.esler.values()].filter(e => e.yedek);
+    if (l.length) this.yolla(l.length === 1 ? l[0].pid : '', { t: 'ses', o: this.oturum, ...x });
+  }
+  _sesGeldi(pid, o) {
+    const e = this.esler.get(pid);
+    if (!this.icinde || e?.oturum !== o.o || !aktarmaVar()) return;
+    e.an = simdi();
+    if (e.pc?.connectionState === 'connected' || this.sessiz.has(pid)) return;
+    this.aktarma ??= new Aktarma(this.mik, x => this._sesYolla(x));
+    this.aktarma.cal(pid, o.i, o.p);
+  }
 
   _es(pid, oturum) {
     let e = this.esler.get(pid);
     if (e?.oturum === oturum) { e.an = simdi(); return e; }
-    if (e) this._kes(e);
-    e = { pid, oturum, an: simdi(), mik: true, deneme: 0, sonraki: 0, n: '', pc: null, ses: null, ileti: null };
+    if (e) { this._kes(e); this.aktarma?.birak(pid); }
+    e = { pid, oturum, an: simdi(), ilk: simdi(), akt: false, yedek: false, mik: true, deneme: 0, sonraki: 0, n: '', pc: null, ses: null, ileti: null };
     this.esler.set(pid, e);
     if (this.icinde) this._varim(pid);
     else this.katildi(pid);
@@ -119,9 +146,10 @@ export class Konusma {
   // pid: kurucunun kanal anahtarından belirlediği gönderen; iletideki bir alan değildir.
   gelen(pid, o) {
     if (this.kapali || pid === this.ben() || !this.kisiler().includes(pid)) return;
-    if (o.t === 'yok') { const e = this.esler.get(pid); if (e) { this._kes(e); this.esler.delete(pid); } }
+    if (o.t === 'yok') { const e = this.esler.get(pid); if (e) { this._kes(e); this.aktarma?.birak(pid); this.esler.delete(pid); } }
     else if (!kisa(o.o, 40)) return;
-    else if (o.t === 'var') { const e = this._es(pid, o.o); e.mik = o.m !== false; if (e.istek?.a === e.mik) e.istek = null; }
+    else if (o.t === 'var') { const e = this._es(pid, o.o); e.mik = o.m !== false; e.akt = o.a === true; if (e.istek?.a === e.mik) e.istek = null; }
+    else if (o.t === 'ses') { this._sesGeldi(pid, o); return; }
     else if (o.t === 'mik') { if (this.icinde && o.h === this.oturum && kisa(o.n, 40) && typeof o.a === 'boolean') this._mikIstendi(this._es(pid, o.o), o); }
     else if (this.icinde && o.h === this.oturum && kisa(o.n, 40) && kisa(o.s, 7000)) {
       if (o.t === 'teklif' && pid < this.ben()) this._yanitla(this._es(pid, o.o), o).catch(h => console.warn('Konuşma yanıtı kurulamadı', h));
@@ -187,14 +215,15 @@ export class Konusma {
     for (const e of [...this.esler.values()]) {
       const bagli = e.pc?.connectionState === 'connected';
       // Ses sürüyorsa kurucunun kısa kopması konuşmayı kesmez.
-      if (!odada.includes(e.pid) || (!bagli && an - e.an > YOK_MS)) { this._kes(e); this.esler.delete(e.pid); continue; }
+      if (!odada.includes(e.pid) || (!bagli && an - e.an > YOK_MS)) { this._kes(e); this.aktarma?.birak(e.pid); this.esler.delete(e.pid); continue; }
       if (this.icinde && e.istek) { if (e.istek.kez < 4) this._istekYolla(e); else e.istek = null; }
       if (!this.icinde || bagli) continue;
       if (e.pc) {
-        if (e.pc.connectionState === 'failed' || an - e.bas > KURMA_MS) { this._kes(e); e.deneme++; e.sonraki = an + Math.min(2000 * e.deneme, 15000); }
+        if (e.pc.connectionState === 'failed' || an - e.bas > KURMA_MS) { this._kes(e); e.deneme++; e.sonraki = an + Math.min(2000 * e.deneme, e.yedek ? 45000 : 15000); }
         else if (e.ileti?.t === 'teklif' && e.pc.signalingState === 'have-local-offer' && an - e.sonYolla > YINELE_MS) this._gonder(e);
       } else if (ben < e.pid && an >= e.sonraki) this._ara(e).catch(h => console.warn('Konuşma teklifi kurulamadı', h));
     }
+    this._yedekBak(an);
     this._bildir();
   }
 }
