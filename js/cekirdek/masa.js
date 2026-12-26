@@ -13,6 +13,7 @@
 // - Kök öğe bir kez kurulur: ciz() içinde kok.replaceChildren ile atılmamalı, guncelle çağrılmalı.
 // - Bileşen gizli bilgiyi bilmez: `kart: null` kapalı çizilir. `ben` koltuğunun `kart` değeri yok sayılır.
 // - `ben` oyuncular arasında yoksa (izleyici) alt yere ilk oyuncu, kendi adı ve verilen kartıyla oturur.
+// - Oyun kendi masasını getirebilir: masaKur(el, { ..., zemin: Öğe, duzen: DUZEN biçiminde yerleşim, yukseklik: px }).
 // - Yükseklik görünen ekranın en çok %55'i. Klavye açılınca kendiliğinden yalnız kartların kaldığı sade hâle geçer.
 import { e } from './arayuz.js';
 
@@ -92,7 +93,7 @@ export function masaKur(el, ilk = {}) {
   const isik = e('div', { sinif: 'masa-isik' }), arka = e('div', { sinif: 'masa-kisiler' }), tabla = e('div', { sinif: 'masa-tabla' }, sabit('masa-susler', SUSLER));
   const on = e('div', { sinif: 'masa-on' }), balonYazi = e('span', {}), balon = e('div', { sinif: 'masa-balon', role: 'status', hidden: true }, e('div', { sinif: 'masa-balon-ic' }, balonYazi)), kuyruk = e('i', { sinif: 'masa-kuyruk' });
   balon.append(kuyruk);
-  const kok = e('div', { sinif: 'masa' }, sabit('masa-oda', ODA), isik, arka, tabla, on, balon);
+  const kok = e('div', { sinif: 'masa' }, sabit('masa-oda', ODA), isik, arka, ilk.zemin ?? tabla, on, balon), DUZ = ilk.duzen ?? DUZEN;
   let balonKoltuk = null, balonSaati = 0;
   el.append(kok);
 
@@ -161,11 +162,11 @@ export function masaKur(el, ilk = {}) {
     kok.classList.toggle('masa-sade', sade);
     const g = el.clientWidth;
     if (!g) return;
-    const b = sade ? 0 : Math.round(Math.min(gorunen * 0.55, g * 1.25));
+    const b = sade ? 0 : ilk.yukseklik ?? Math.round(Math.min(gorunen * 0.55, g * 1.25));
     kok.style.height = sade ? '' : `${b}px`;
     kok.style.maxHeight = sade ? `${Math.round(gorunen * 0.48)}px` : '';
     olcu = { g, b };
-    const karsi = [...kisiler.values()].filter(k => !k.altta), d = DUZEN[karsi.length];
+    const karsi = [...kisiler.values()].filter(k => !k.altta), d = DUZ[karsi.length];
     kok.dataset.kisi = karsi.length + 1;
     if (!sade && d) {
       karsi.forEach((k, i) => {
@@ -220,7 +221,7 @@ export function masaKur(el, ilk = {}) {
     balon.classList.toggle('benden', k.altta);
     const { g, b } = olcu, sade = kok.classList.contains('masa-sade');
     if (sade) { for (const p of ['left', 'width', 'top', 'maxHeight']) balon.style[p] = ''; balonYazi.style.fontSize = ''; return; }
-    const kisi = kisiler.size, w = g * (kisi > 4 ? 0.94 : 0.86), alt = b * (kisi > 4 ? 0.83 : 0.77), d = DUZEN[kisi - 1];
+    const kisi = kisiler.size, w = g * (kisi > 4 ? 0.94 : 0.86), alt = b * (kisi > 4 ? 0.83 : 0.77), d = DUZ[kisi - 1];
     const tepe = b * (kisi > 4 ? 0.65 : d ? d.masa[1] / 100 + 0.02 : 0.5);
     Object.assign(balon.style, { width: `${w}px`, left: `${(g - w) / 2}px`, maxHeight: `${alt - tepe}px`, top: '0px' });
     balon.firstChild.style.maxHeight = `${alt - tepe - 16}px`;
