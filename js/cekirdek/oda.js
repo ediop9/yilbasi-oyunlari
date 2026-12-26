@@ -2,6 +2,7 @@
 import { sifreKur, ciftUret, ciftOku, kanalKur, onaltilik, kimlik, rastgele, karistir, izUret, isaretUret, odaKimligi, kanitUret } from './kripto.js';
 import { agKur } from './ag.js';
 import { SURUM } from './surum.js';
+import { Botlar, botAdi } from './botlar.js';
 
 // ---- Yerel depo. Aynı alan adındaki başka sayfaların verisine dokunmamak için önekli. ----
 export function depoKur(onek) {
@@ -30,7 +31,7 @@ export function depoKur(onek) {
 export const EN_COK_KISI = 6;
 // Telefonlar arası ileti biçimi uyumsuz değişince 1 artırılır. Tanışma zarfı (v, r, o, h, s, t, d.p) hiç değişmez;
 // böylece farklı sürümler birbirini anlayamasa da farklı olduklarını söyleyebilir.
-const PROTOKOL = 2;
+const PROTOKOL = 3;
 const NABIZ = 4000, KOPUK = 11000, YENIDEN = 2000, HAMLE_SINIRI = 8192, ANLIK_SINIRI = 600, PENCERE = 128;
 const SESSIZ = 8000, SAHIPSIZ = 25000, SUSTUR = 60000;   // konuşmamış kanal, onaysız kanal, reddedilenin beklemesi
 const nesne = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -81,6 +82,7 @@ export class Oda {
       this.d.kisiler[0].ad = this.ad;
       if (this.d.oyun && !this.oyunlar.has(this.d.oyun)) this._menuye();
       this.sonTik = simdi();
+      this.botlar = new Botlar(this);
     } else {
       this.evre = 'baglaniyor';       // 'baglaniyor' | 'bekliyor' (onay) | 'icerde'
       this.adaylar = new Map();       // kod elle yazıldıysa: kurucu anahtarı -> {isaret}
@@ -121,6 +123,7 @@ export class Oda {
       },
     });
     this.tik = setInterval(() => this._tik(), 250);
+    setTimeout(() => { this.agBeklendi = true; if (!this.kapali) this.degisti('ag'); }, 6000);
   }
 
   async kurucuUyar(iz) { return !!this.kayit.kurucu && await izUret(this.kayit.kurucu) === iz; }
@@ -152,6 +155,7 @@ export class Oda {
       if (k.pid) { if (an - k.sonGelen < KOPUK && k.surum !== this.d.surum && an - k.sonDurum > YENIDEN) this._durumYolla(k); }
       else if (an - k.sonGelen > (k.konustu ? SAHIPSIZ : SESSIZ)) this._kanalSil(k);
     }
+    this.botlar.bak();
     const izi = this._bagliIzi();
     if (izi !== this.bagliIzi) { this.bagliIzi = izi; this._isle(); }
     const mac = this.d.mac;
@@ -165,7 +169,7 @@ export class Oda {
 
   _baglantiBak() {
     const k = this.rol === 1 ? this.aktif : null;
-    const b = !!this.ag?.acik() && (this.rol === 0 || (!!k && simdi() - k.sonGelen < KOPUK));
+    const b = this.rol === 0 ? !!this.ag?.acik() || this._botlaYeter() : !!this.ag?.acik() && !!k && simdi() - k.sonGelen < KOPUK;
     if (b === this.bagli) return;
     this.bagli = b;
     if (this.rol === 1 && !b) this.ilk = true;
@@ -350,7 +354,7 @@ export class Oda {
       if (k.pid) return;                             // onaylı kanal kimlik değiştiremez
       if (simdi() - (this.susturulan.get(d.cihaz) ?? -Infinity) < SUSTUR) { this._yolla(k, 'son', { neden: 'red' }); return; }
       k.cihaz = d.cihaz; k.ad = ad;
-      if (this.d.kisiler.length >= EN_COK_KISI) { this._yolla(k, 'son', { neden: 'dolu' }); return; }
+      if (this.d.kisiler.filter(x => !x.bot).length >= EN_COK_KISI) { this._yolla(k, 'son', { neden: 'dolu' }); return; }
       this._yolla(k, 'bekle');
       if (this.istekler.includes(k)) return;
       const eski = this.istekler.find(x => x.cihaz === k.cihaz);
@@ -399,6 +403,12 @@ export class Oda {
   }
   kabul(k) {
     if (!this.istekler.includes(k)) return;
+    // Yer yoksa maçta oynamayan bir bot kalkar; hepsi oynuyorsa kurucu karar verir.
+    if (this.d.kisiler.length >= EN_COK_KISI && this.d.kisiler.some(x => x.bot)) {
+      const bos = this.d.kisiler.findLast(x => x.bot && (this._koltuk(x.pid) < 0 || this.d.mac.durum.bitti));
+      if (!bos) { this.degisti('botDolu'); return; }
+      this.cikar(bos.pid, true);
+    }
     this.istekler.splice(this.istekler.indexOf(k), 1);
     if (this.d.kisiler.length >= EN_COK_KISI) { this._yolla(k, 'son', { neden: 'dolu' }); this.degisti('istek'); return; }
     const kisi = { pid: kimlik(6), cihaz: k.cihaz, ad: '', galibiyet: 0 };
@@ -417,7 +427,7 @@ export class Oda {
   cikar(pid, kendi = false) {
     const i = this.d.kisiler.findIndex(x => x.pid === pid);
     if (this.rol !== 0 || i < 1) return;
-    if (!kendi) this._sustur(this.d.kisiler[i].cihaz);
+    if (!kendi && !this.d.kisiler[i].bot) this._sustur(this.d.kisiler[i].cihaz);
     this._koltukBosalt(pid);
     this.d.kisiler.splice(i, 1);
     delete this.d.oneriler[pid];
@@ -427,6 +437,34 @@ export class Oda {
     }
     this._isle();
   }
+  // ---- Botlar ----
+  botEkle() {
+    if (this.rol !== 0 || this.d.kisiler.length >= EN_COK_KISI) return false;
+    this.d.kisiler.push({ pid: kimlik(6), cihaz: '', ad: botAdi(this.d.kisiler.map(x => x.ad)), galibiyet: 0, bot: true });
+    this._isle();
+    return true;
+  }
+  _botVar() { return !!this.oyunlar.get(this.d.oyun)?.bot; }
+  // Karşıda yalnız bot varsa internet gerekmez: maçta oturanlara, maç dışında ulaşılabilen kişilere bakılır.
+  _botlaYeter() {
+    const { mac, kisiler } = this.d;
+    if (!kisiler.some(x => x.bot)) return false;
+    if (mac && !mac.durum.bitti) return mac.koltuklar.every((p, i) => i === 0 || mac.ayrilan.includes(i) || this._kisi(p)?.bot);
+    return kisiler.every((x, i) => i === 0 || x.bot || !this._pidBagli(x.pid));
+  }
+  // Bot sürekli hata verdi: bu oyunda bot kapanır. Yeterince kişi varsa onlar sürdürür.
+  botBozuk() {
+    const giris = this.oyunlar.get(this.d.oyun), { mac } = this.d;
+    if (!giris || !mac) return;
+    giris.bot = null;
+    this.botlar.dur();
+    const oynayan = mac.koltuklar.filter(p => this._koltuk(p) >= 0), bot = oynayan.filter(p => this._kisi(p)?.bot);
+    if (oynayan.length - bot.length < 2) this._menuye();
+    else for (const p of bot) this._koltukBosalt(p);
+    this._isle();
+    this.degisti('botBozuk');
+  }
+
   // "Onsuz devam et": odada kalır, bu maçtaki koltuğu boşalır.
   onsuz(pid) { if (this._koltukBosalt(pid)) this._isle(); }
   _koltukBosalt(pid) {
@@ -447,7 +485,8 @@ export class Oda {
   }
 
   _pidBagli(pid) {
-    if (pid === this.d.kisiler[0].pid) return !!this.ag?.acik();
+    if (pid === this.d.kisiler[0].pid) return !!this.ag?.acik() || this._botlaYeter();
+    if (this._kisi(pid)?.bot) return true;
     const an = simdi();
     for (const k of this.kanallar.values()) if (k.pid === pid && an - k.sonGelen < KOPUK) return true;
     return false;
@@ -487,7 +526,7 @@ export class Oda {
     const { surum, sahne, oyun, ayarlar, mac, oneriler, kisiler } = this.d;
     const g = {
       surum, sahne, oyun, ayarlar, oneriler, benPid: pid, mac: null, uyg: this.surum,
-      kisiler: kisiler.map(x => ({ pid: x.pid, ad: x.ad, galibiyet: x.galibiyet, bagli: this._pidBagli(x.pid) })),
+      kisiler: kisiler.map(x => ({ pid: x.pid, ad: x.ad, galibiyet: x.galibiyet, bagli: this._pidBagli(x.pid), ...(x.bot && { bot: true }) })),
     };
     if (mac) {
       const ben = this._koltuk(pid);
@@ -517,6 +556,7 @@ export class Oda {
     for (const k of this.kanallar.values()) if (k.pid) this._durumYolla(k);
     this._yerelGorunum();
     this.degisti('gorunum');
+    this.botlar.sonra();
   }
 
   _hamleGeldi(pid, m, k) {
@@ -533,7 +573,7 @@ export class Oda {
     let degisti = false;
     try { degisti = m.cekirdek === true ? this._cekirdek(pid, m) : this._oyunHamlesi(pid, m); }
     catch (h) { console.error('Hamle işlenemedi', h); }
-    this.d.islenen.push({ id: m.id, p: pid });
+    if (!this._kisi(pid)?.bot) this.d.islenen.push({ id: m.id, p: pid });
     if (this.d.islenen.length > 150) this.d.islenen.splice(0, this.d.islenen.length - 150);
     if (degisti) this._isle();
     else { this._sakla(); if (k) this._durumYolla(k); }
@@ -580,7 +620,7 @@ export class Oda {
       if (kurucu && h.hemen === true) return this._rovansKur();
       if (mac.rovans.includes(pid)) return false;
       mac.rovans.push(pid);
-      if (mac.koltuklar.every(p => mac.rovans.includes(p) || !this._pidBagli(p))) this._rovansKur();
+      if (mac.koltuklar.every(p => mac.rovans.includes(p) || this._kisi(p)?.bot || !this._pidBagli(p))) this._rovansKur();
       return true;
     }
     if (!kurucu) return false;
@@ -614,7 +654,7 @@ export class Oda {
 
   _macKur(baslayanPid) {
     const m = this._modul(), eski = this.d.mac;
-    const kisiler = this.hazirKisiler(), n = kisiler.length;
+    const kisiler = this.hazirKisiler().filter(x => !x.bot || this._botVar()), n = kisiler.length;
     if (n < (m.enAz ?? 2) || n > (m.enCok ?? 2) || kisiler[0].pid !== this.d.kisiler[0].pid) return false;
     const i = kisiler.findIndex(x => x.pid === baslayanPid);
     this.d.mac = {
@@ -751,7 +791,7 @@ export class Oda {
   }
 
   pagehide() { if (this.rol === 0 && !this.kapali) this._sakla(); }
-  durdur() { this.kapali = true; clearInterval(this.tik); this.ag?.kapat(); }
+  durdur() { this.kapali = true; this.botlar?.dur(); clearInterval(this.tik); this.ag?.kapat(); }
 
   // Kurucu: kodu geçersiz kılar. Misafir: odadan ayrılır.
   async odayiKapat() {
@@ -759,6 +799,7 @@ export class Oda {
     if (this.rol === 0) for (const k of this.kanallar.values()) for (let i = 0; i < 2; i++) await this._yolla(k, 'son', { neden: 'kapandi' });
     else if (this.evre === 'icerde') await this._yolla(this._kanal(), 'ayriliyor');
     this.kapali = true;
+    this.botlar?.dur();
     clearInterval(this.tik);
     this.odaSil();
     setTimeout(() => ag?.kapat(), 300);

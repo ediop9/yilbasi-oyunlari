@@ -58,13 +58,14 @@ function cihaz() {
   return c;
 }
 
-function odaAc(rol, kod, iz = null) {
+function odaAc(rol, kod, iz = null, botla = false) {
   oda?.durdur();
   davet = null;
   ekran = '';
   kilitAl();
   if (!history.state?.yo) history.pushState({ yo: 1 }, '');
   oda = new Oda({ rol, kod, iz, ad: ayar.ad, cihaz: cihaz(), depo, oyunlar, yerel, ...taklit, degisti, bitti: odaBitti, anlik: anlikGeldi });
+  if (botla) oda.botEkle();
   oda.baslat().then(ciz, h => { console.error(h); hata('Bu tarayıcı güvenli bağlantıyı kuramadı. Güncel Chrome ile dene.'); });
   ciz();
 }
@@ -127,6 +128,7 @@ function karsila() {
   const adAl = ad => { const a = adDuzelt(ad); if (a) ayarYaz({ ad: a }); return a; };
   uyg.replaceChildren(ar.karsilama({
     ad: ayar.ad, kod: davet?.kod, hepsiniSil,
+    botla: ad => { if (!adAl(ad)) adAl('Oyuncu'); odaAc(0, kodUret(), null, true); },
     kur: ad => { if (!adAl(ad)) return 'Önce adını yaz.'; odaAc(0, kodUret()); },
     katil: (ad, kod) => {
       const d = davet ?? davetCoz(kod);
@@ -140,12 +142,14 @@ function karsila() {
 
 // ---- Çizim ----
 const cek = h => { if (!oda?.hamle(h, { cekirdek: true }) && oda && !oda.bagli) ar.bildir('Bağlantı bekleniyor…'); };
-const kapi = () => ({ istekler: oda.istekler ?? [], kabul: k => oda?.kabul(k), reddet: k => oda?.reddet(k) });
+const kapi = () => ({ istekler: oda.istekler ?? [], kabul: k => oda?.kabul(k), reddet: k => oda?.reddet(k), botEkle: () => oda?.botEkle(), cikar: pid => oda?.cikar(pid) });
 
 function degisti(neden) {
   if (neden === 'istek' && calisan && oda.istekler.length && performance.now() - sonIstek > 5000) {
     sonIstek = performance.now();
     ar.bildir(`🚪 ${oda.istekler.at(-1).ad} katılmak istiyor`); titret([30]); }
+  if (neden === 'botDolu') ar.bildir('Oda dolu ve botlar oynuyor. Yeni oyuncu için bir botu çıkar.');
+  if (neden === 'botBozuk') ar.bildir('Bot takıldı; bu oyunda bot kapatıldı.');
   if (neden === 'surum' && oda.rol === 0 && performance.now() - sonSurum > 10000) {
     sonSurum = performance.now();
     ar.bildir(oda.surumFarki === 'bu' ? 'Katılmak isteyen telefonda daha yeni sürüm var. Bu telefonda uygulamayı güncelle.' : 'Katılmak isteyen telefonda eski sürüm var. Orada uygulama güncellenmeli.');
@@ -244,12 +248,13 @@ function ciz() {
     gec('izle:' + g.mac.macId + g.mac.bitti, () => ar.bekleme({ metin: g.mac.bitti ? 'Maç bitti, yeni oyun bekleniyor…' : 'Şu an bir maç sürüyor. Bitince sen de katılacaksın.', dugmeler: [dugme('Oda', odaPenceresi, 'genis')] }));
   } else if (g.sahne === 'lobi' && oyunlar.has(g.oyun)) {
     gec('lobi:' + g.surum, () => ar.lobi({
-      g, kurucu, oyun: oyunlar.get(g.oyun).oyun, ayarla: (id, deger) => cek({ tip: 'ayar', id, deger }),
+      g, kurucu, oyun: oyunlar.get(g.oyun).oyun, botVar: !!oyunlar.get(g.oyun).bot, ayarla: (id, deger) => cek({ tip: 'ayar', id, deger }),
       basla: () => cek({ tip: 'basla' }), geri: () => cek({ tip: 'menu' }), karistir: () => oda.siraKaristir(),
     }), 'lobi:' + g.oyun);
   } else if (g.sahne === 'lobi') eksikOyun(kurucu);
   else {
-    gec(`menu:${g.surum}:${kapida}`, () => ar.menu({
+    const internetYok = kurucu && oda.bagli && !oda.ag?.acik() && oda.agBeklendi;
+    gec(`menu:${g.surum}:${kapida}:${internetYok}`, () => ar.menu({ internetYok,
       g, kurucu, oyunlar, ...kapi(), sec: oyun => cek({ tip: kurucu ? 'sec' : 'oner', oyun }), ayarlar: ayarlarAc, odaAc: odaPenceresi,
     }), 'menu');
   }
@@ -410,7 +415,7 @@ addEventListener('pointerdown', () => { sonDokunma = performance.now(); }, { pas
 function odaPenceresi() {
   if (!oda) return;
   ar.odaPenceresi({
-    g: () => oda?.g, kurucu: oda.rol === 0, kod: oda.kod, isaret: oda.isaret, paylas, kopyala, ...kapi(), istekler: () => oda?.istekler ?? [], cikar: pid => oda?.cikar(pid),
+    g: () => oda?.g, kurucu: oda.rol === 0, kod: oda.kod, isaret: oda.isaret, paylas, kopyala, ...kapi(), istekler: () => oda?.istekler ?? [],
   }, f => { odaTazele = f; });
 }
 

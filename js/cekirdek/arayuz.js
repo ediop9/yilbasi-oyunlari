@@ -57,7 +57,7 @@ export const GIZLILIK = [
 ];
 
 // ---- Ekranlar ----
-export function karsilama({ ad, kod, kur, katil, hepsiniSil }) {
+export function karsilama({ ad, kod, kur, katil, botla, hepsiniSil }) {
   const adKutu = e('input', { type: 'text', id: 'ad', maxlength: 20, autocomplete: 'off', placeholder: 'Örneğin: Yıldız', enterkeyhint: 'done' });
   const kodKutu = e('input', { type: 'text', id: 'kod', maxlength: 500, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX-XXXX', sinif: 'kod-kutu' });
   adKutu.value = ad;
@@ -71,7 +71,7 @@ export function karsilama({ ad, kod, kur, katil, hepsiniSil }) {
     kod ? e('div', { sinif: 'kart' }, e('p', { metin: 'Bir odaya davet edildin.' }),
       e('p', { sinif: 'kod', metin: kodGoster(kod) }), dugme('Odaya Katıl', dene(katil), 'dugme-ana genis')) : null,
     kod ? null : e('div', { sinif: 'kart' }, e('p', { metin: 'Bir kişi odayı kurar, diğerleri kodla katılır.' }),
-      dugme('Oda Kur', dene(kur), 'dugme-ana genis')),
+      dugme('Oda Kur', dene(kur), 'dugme-ana genis'), dugme('🤖 Botla Dene', dene(botla), 'genis')),
     kod ? dugme('Kendi odamı kuracağım', dene(kur), 'genis') : e('div', { sinif: 'kart' },
       e('label', { for: 'kod', metin: 'Oda kodun var mı?' }), kodKutu, dugme('Katıl', dene(katil), 'genis')),
     e('button', { type: 'button', sinif: 'baglanti', metin: 'Gizlilik notu', tikla: gizlilikAc }),
@@ -111,7 +111,7 @@ export function davet(s) {
   return e('section', { sinif: 'ekran davet' },
     e('div', { sinif: 'amblem', 'aria-hidden': 'true', metin: '📨' }),
     e('h1', { sinif: 'baslik', metin: 'Oyuncuları çağır' }),
-    istekKarti(s), kodKarti(s),
+    istekKarti(s), kodKarti(s), s.istekler.length ? null : dugme('🤖 Beklerken Botla Oyna', s.botEkle, 'genis'),
     s.istekler.length ? null : e('p', { sinif: 'soluk nabiz', metin: 'Biri kapıyı çalınca burada göreceksin…' }),
     e('p', { sinif: 'soluk kucuk', metin: 'Oyun boyunca bu telefon açık kalmalı; odayı o yönetiyor.' }),
     e('button', { type: 'button', sinif: 'baglanti', metin: 'Odayı kapat', tikla: s.kapat }));
@@ -133,6 +133,8 @@ export function kisiler(g, ekle = () => null) {
     e('span', { sinif: 'rozet', 'aria-label': `${k.galibiyet} galibiyet`, metin: `🏆 ${k.galibiyet}` }), ekle(k, i))));
 }
 
+const botCikar = (k, cikar) => dugme('✕', () => cikar(k.pid), 'kucuk-dugme', { 'aria-label': `${k.ad} çıkarılsın` });
+
 export function odaPenceresi(s, tazele) {
   const govde = e('div', { sinif: 'oda-govde' });
   const kur = () => {
@@ -143,6 +145,7 @@ export function odaPenceresi(s, tazele) {
       kisiler(g, (k, i) => (s.kurucu && i > 0 ? dugme('Çıkar', async () => {
         if (await onayla(`${k.ad} odadan çıkarılsın mı?`, 'Çıkar')) s.cikar(k.pid);
       }, 'kucuk-dugme') : null)),
+      s.kurucu && g.kisiler.length < 6 ? dugme('🤖 Bot Ekle', s.botEkle, 'genis') : null,
       s.kurucu ? kodKarti(s) : null].filter(Boolean));
   };
   kur();
@@ -164,23 +167,26 @@ function kapak(o) {
 }
 
 // Oyuncu sayısı uymuyorsa nedeni, uyuyorsa null.
-export function sayiEngeli(o, g) {
-  const n = g.kisiler.filter(k => k.bagli).length, a = o.enAz ?? 2, b = o.enCok ?? 2;
+export const oynayacaklar = (g, botVar) => g.kisiler.filter(k => k.bagli && (botVar || !k.bot));
+export function sayiEngeli(o, g, botVar) {
+  const n = oynayacaklar(g, botVar).length, a = o.enAz ?? 2, b = o.enCok ?? 2;
   if (n >= a && n <= b) return null;
-  return `${a === b ? a : `${a}–${b}`} kişilik; şu an ${n} kişi bağlı`;
+  return `${!botVar && g.kisiler.some(k => k.bot) ? '🤖 Bu oyunda bot yok. ' : ''}${a === b ? a : `${a}–${b}`} kişilik; şu an ${n} kişi bağlı`;
 }
 
-export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul, reddet }) {
+export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul, reddet, botEkle, cikar, internetYok }) {
   return e('section', { sinif: 'ekran' },
     e('header', { sinif: 'ust' }, e('h1', { sinif: 'baslik', metin: 'Yılbaşı Oyunları' }),
       e('div', { sinif: 'satir' },
         e('button', { type: 'button', sinif: 'simge-dugme', 'aria-label': 'Oda ve oyuncular', metin: '👥', tikla: odaAc }),
         e('button', { type: 'button', sinif: 'simge-dugme', 'aria-label': 'Ayarlar', metin: '⚙️', tikla: ayarlar }))),
     kurucu ? istekKarti({ istekler, kabul, reddet }) : null,
-    e('div', { sinif: 'kart' }, kisiler(g)),
+    e('div', { sinif: 'kart' }, kisiler(g, k => (kurucu && k.bot ? botCikar(k, cikar) : null)),
+      kurucu ? e('div', { sinif: 'satir kisi-ekle' }, g.kisiler.length < 6 ? dugme('🤖 Bot Ekle', botEkle) : null, dugme('📨 Davet Et', odaAc)) : null,
+      internetYok ? e('p', { sinif: 'soluk kucuk orta', metin: 'İnternet yok: şimdilik yalnız botlarla oynanır.' }) : null),
     kurucu ? null : e('p', { sinif: 'soluk orta kucuk', metin: `Oyunu ${g.kisiler[0].ad} başlatır; istediğin oyuna dokunup önerebilirsin.` }),
-    e('div', { sinif: 'oyun-liste' }, [...oyunlar.values()].map(({ oyun: o }) => {
-      const engel = sayiEngeli(o, g);
+    e('div', { sinif: 'oyun-liste' }, [...oyunlar.values()].map(({ oyun: o, bot }) => {
+      const engel = sayiEngeli(o, g, !!bot);
       const isteyen = g.kisiler.filter(k => g.oneriler[k.pid] === o.id).map(k => k.ad);
       return e('button', { type: 'button', sinif: 'dugme oyun-kart' + (engel ? ' uymaz' : ''), disabled: !!engel, tikla: () => sec(o.id) },
         e('span', { sinif: 'oyun-emoji', 'aria-hidden': 'true', metin: o.emoji }, kapak(o)),
@@ -194,12 +200,12 @@ export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul,
 // nasil: metin ya da oyuncu sayısını alan işlev.
 export const nasilMetni = (o, n) => (typeof o.nasil === 'function' ? o.nasil(n) : o.nasil);
 
-export function lobi({ g, kurucu, oyun: o, ayarla, basla, geri, karistir }) {
+export function lobi({ g, kurucu, oyun: o, botVar, ayarla, basla, geri, karistir }) {
   const secenek = (a, s) => {
     const secili = g.ayarlar[a.id] === s.deger;
     return dugme(s.ad, () => ayarla(a.id, s.deger), secili ? 'secili' : '', { 'aria-pressed': String(secili), disabled: !kurucu });
   };
-  const engel = sayiEngeli(o, g), oynayan = g.kisiler.filter(k => k.bagli);
+  const engel = sayiEngeli(o, g, botVar), oynayan = oynayacaklar(g, botVar);
   let takimlar = null;
   if (!engel && typeof o.takimAta === 'function') try { takimlar = o.takimAta(oynayan.length, g.ayarlar); } catch { takimlar = null; }
   return e('section', { sinif: 'ekran lobi' },

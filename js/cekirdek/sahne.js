@@ -1172,7 +1172,7 @@ export function ibreKay(el, s = {}) {
       if (ort > 0) { // kar örtüsü soldan sağa silinir
         const u = aci((1 - ort) * 100);
         k.beginPath(); k.moveTo(mx, my); k.arc(mx, my, R, u, TAU); k.closePath();
-        k.fillStyle = '#e9f3ff'; k.fill();
+        k.fillStyle = s.ortu || '#e9f3ff'; k.fill();
         for (let q = 0.2; q <= 1; q += 0.16) isik(k, '255,255,255', mx + Math.cos(u) * R * q, my + Math.sin(u) * R * q, 13, 0.9);
       }
       const yel = yumusak(sinirla((an - 400) / 300, 0, 1));
