@@ -175,7 +175,9 @@ function zeminde(sx, sy, k) { // ekran noktasının altındaki yer
 }
 function izdusum(p, k, [f, r, u]) { const d = p.map((q, i) => q - k.goz[i]), ic = (m) => d[0] * m[0] + d[1] * m[1] + d[2] * m[2], w = Math.max(0.1, ic(f)); return [(ic(r) / (w * TAN * Y.S.oran) + 1) * 0.5 * Y.tuval.clientWidth, (1 - ic(u) / (w * TAN)) * 0.5 * Y.tuval.clientHeight]; }
 // Bütün ada, üst şeritle pano arasındaki boşluğun ortasında
-function butunAda() { const u = enUzak(), orta = (Y.ust.offsetHeight + Y.tuval.clientHeight - (Y.panelBoy ?? 0)) / 2; return { x: 0, u, z: kis(0.6 - zeminde(Y.tuval.clientWidth / 2, orta, gezKam({ x: 0, z: 0, u }))[1], 0, 12) }; }
+// Tam ekranda sahne başlığın altına da uzanır; üst bilginin ne kadar indiği.
+const ustBos = () => Math.max(0, Y.bas.offsetTop - 6);
+function butunAda() { const u = enUzak(), orta = (ustBos() + Y.ust.offsetHeight + Y.tuval.clientHeight - (Y.panelBoy ?? 0)) / 2; return { x: 0, u, z: kis(0.6 - zeminde(Y.tuval.clientWidth / 2, orta, gezKam({ x: 0, z: 0, u }))[1], 0, 12) }; }
 function gezBasla(gez) { Y.gez = gez; Y.sifirlaD.hidden = false; }
 function kameraSifirla() { Y.gez = null; Y.sifirlaD.hidden = true; }
 // Kaydırma ve yakınlaştırma: a noktasının altındaki yer b noktasına gelir.
@@ -188,7 +190,7 @@ function gezdir(a, b, k = 1) {
 }
 // Seçim sırasında bütün seçenekler üst şeritle pano arasına sığsın.
 function sigdir(l, iz) {
-  const w = Y.tuval.clientWidth, h = Y.tuval.clientHeight, ust = Y.ust.offsetHeight + 62, alt = h - (Y.panelBoy ?? 0) - 30, anahtar = [iz, w, h, ust, alt].join();
+  const w = Y.tuval.clientWidth, h = Y.tuval.clientHeight, ust = ustBos() + Y.ust.offsetHeight + 62, alt = h - (Y.panelBoy ?? 0) - 30, anahtar = [iz, w, h, ust, alt].join();
   if (Y.sig?.anahtar === anahtar) return Y.sig.k;
   let k = null, x = l.reduce((a, p) => a + p[0], 0) / l.length, z = l.reduce((a, p) => a + p[2], 0) / l.length;
   for (let u = YAKIN; u <= enUzak(); u += 0.8) {
@@ -546,7 +548,7 @@ function kare(simdi) {
 function arenaDene(f) { try { f(); } catch (h) { if (!Y.arenaHata) { Y.arenaHata = true; console.error('mini oyun', Y.arena?.m?.id, h); } } }
 function kameraBul() {
   // Alt pano ile üst şerit arasındaki boşluğun ortası, ekran boyunun kaçta kaçı yukarıda?
-  const { S, g } = Y, oran = kis(S.oran, 0.3, 1.2), kay = kis(((Y.panelBoy ?? 0) - (Y.bas.hidden ? 0 : 130)) / 2 / (Y.tuval.clientHeight || 640), -0.1, 0.3);
+  const { S, g } = Y, oran = kis(S.oran, 0.3, 1.2), kay = kis(((Y.panelBoy ?? 0) - (Y.bas.hidden ? 0 : 130 + ustBos())) / 2 / (Y.tuval.clientHeight || 640), -0.1, 0.3);
   if (Y.arena) return { tur: 'arena' + Y.arena.adim, ...Y.arena.kamera(oran), hizli: true };
   if (g.asama === 'sec') return { tur: 'sec', goz: [0, 1.35, 4.8 * kis(0.56 / oran, 0.9, 1.3)], hedef: [0, -0.02, 0], fov: 0.72, golge: { r: 5 }, sis: [40, 110] };
   if (kursuda()) { const n = g.kisiler.filter((k) => !k.cikti).length, u = Math.max(5.6, (n * 1.25 + 0.7) / 2 / (0.4 * oran)); return { tur: 'kursu', goz: [0, 2.2, u], hedef: [0, 0.65 - kay * 0.8 * u, 0], fov: 0.76, golge: { r: 6.5 }, sis: [40, 110] }; }
