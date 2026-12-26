@@ -141,3 +141,94 @@ body:has(.oyun-amiral-batti) #sahne:not(.sa-mod-savas) > :is(.sa-koy, .sa-ampul,
   .oyun-amiral-batti:has(> .alt-bilgi) > .deniz-cerceve { max-width: max(290px, calc(100dvh - 370px)); }
   .oyun-amiral-batti .kucuk-deniz { width: 30%; }
 }
+
+/* ==== Canlı deniz: derinlik, dalga, salınan gemiler, duman, batık ==== */
+.oyun-amiral-batti .deniz {
+  background:
+    radial-gradient(120% 80% at 28% 0%, rgb(142 214 232 / .34), transparent 60%),
+    radial-gradient(90% 70% at 78% 88%, rgb(3 12 26 / .85), transparent 70%),
+    linear-gradient(172deg, #2b7590, #14506e 34%, #0b3150 66%, #061c33);
+  box-shadow: 0 0 0 1px #05090f, inset 0 3px 10px rgb(190 235 245 / .28), inset 0 0 38px rgb(0 8 20 / .72);
+}
+.oyun-amiral-batti .deniz.hedef {
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 calc(12.5% - 1px), rgb(127 224 192 / .2) calc(12.5% - 1px) 12.5%),
+    radial-gradient(circle at 50% 42%, #1a5566, #0c2f43 55%, #051522);
+}
+.oyun-amiral-batti .dalga {
+  position: absolute; inset: -240px 0 0 -240px; pointer-events: none; opacity: .34;
+  background: url("../../gorsel/doku-su.svg") 0 0 / 240px 240px; animation: ab-dalga 26s linear infinite; will-change: transform;
+}
+.oyun-amiral-batti .dalga-ust { inset: 0 -150px -150px 0; opacity: .26; background-size: 150px 150px; animation: ab-dalga-ust 17s linear infinite; }
+.oyun-amiral-batti .hedef .dalga { opacity: .2; }
+.oyun-amiral-batti .hedef .dalga-ust { opacity: .14; }
+@keyframes ab-dalga { to { transform: translate(240px, 240px); } }
+@keyframes ab-dalga-ust { to { transform: translate(-150px, -150px); } }
+
+/* Salınım ayrı özelliklerle yapılır; dikey geminin döndürmesi `transform`da kalır. */
+.oyun-amiral-batti .gemi { filter: drop-shadow(0 3px 2px rgb(0 10 22 / .75)) drop-shadow(0 0 4px rgb(196 238 248 / .4)); }
+.oyun-amiral-batti .deniz-cerceve .gemi.yuzer { animation: ab-salin 4.6s ease-in-out infinite; }
+@keyframes ab-salin { 0%, 100% { translate: 0 -1px; rotate: -.7deg; } 50% { translate: 0 2px; rotate: .7deg; } }
+.oyun-amiral-batti .deniz-cerceve .gemi.kondu { animation: ab-kondu .42s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes ab-kondu { from { translate: 0 -12px; scale: 1.12; opacity: .5; } }
+.oyun-amiral-batti .gemi.secili { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px var(--altin)); }
+.oyun-amiral-batti .gemi.batmis { opacity: .72; filter: grayscale(.8) brightness(.78) sepia(.5) hue-rotate(150deg) contrast(1.2); }
+.oyun-amiral-batti .gemi.batiyor { animation: ab-bat 1.9s cubic-bezier(.5, 0, .7, 1); }
+@keyframes ab-bat {
+  0% { opacity: 1; filter: none; translate: 0 0; rotate: 0deg; }
+  35% { opacity: 1; filter: brightness(1.15) sepia(.4); translate: 0 -2px; rotate: 3deg; }
+  75% { opacity: .8; filter: grayscale(.6) brightness(.7); translate: 0 5px; rotate: 6deg; }
+}
+
+.oyun-amiral-batti .kare > i { position: absolute; pointer-events: none; }
+.oyun-amiral-batti .kare.yanar { z-index: 3; }
+.oyun-amiral-batti .kor { inset: -25%; border-radius: 50%; background: radial-gradient(circle, rgb(255 150 50 / .6), rgb(255 80 20 / .22) 45%, transparent 68%); animation: ab-kor 1.3s ease-in-out infinite; }
+@keyframes ab-kor { 0%, 100% { opacity: .55; transform: scale(.92); } 30% { opacity: 1; transform: scale(1.08); } 62% { opacity: .7; transform: scale(.98); } }
+.oyun-amiral-batti .duman {
+  left: 12%; top: -22%; width: 76%; height: 76%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle at 42% 38%, rgb(150 156 166 / .85), rgb(62 67 76 / .72) 42%, transparent 70%); animation: ab-duman 3.6s linear infinite;
+}
+@keyframes ab-duman { 0% { opacity: 0; transform: translate(0, 35%) scale(.35); } 18% { opacity: .85; } 100% { opacity: 0; transform: translate(75%, -135%) scale(1.9); } }
+.oyun-amiral-batti .sulara .isaret { opacity: .6; }
+.oyun-amiral-batti .kabarcik {
+  left: 40%; top: 40%; width: 5px; height: 5px; border: 1.5px solid rgb(205 240 250 / .9); border-radius: 50%;
+  box-shadow: 8px 7px 0 -1px rgb(205 240 250 / .5), -7px 10px 0 -1px rgb(205 240 250 / .45); animation: ab-kabarcik 3.2s ease-out infinite;
+}
+@keyframes ab-kabarcik { 0% { opacity: 0; transform: translateY(8px) scale(.4); } 25% { opacity: 1; } 70%, 100% { opacity: 0; transform: translateY(-13px) scale(1.2); } }
+
+.oyun-amiral-batti .ab-alarm { animation: ab-alarm .8s ease-out; }
+@keyframes ab-alarm { 0%, 45% { box-shadow: 0 0 0 3px #ff4326, 0 0 34px 10px rgb(255 60 30 / .75); } 25%, 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* Ateş düğmesi */
+.oyun-amiral-batti .dugme.dugme-ana:not(:disabled) {
+  text-shadow: 0 1px 2px rgb(60 10 0 / .8);
+  background: linear-gradient(rgb(255 190 140 / .35), transparent 45%), linear-gradient(#d9531f, #8c2410);
+  box-shadow: inset 0 2px 0 rgb(255 220 195 / .5), inset 0 -4px 0 rgb(70 12 0 / .55), 0 0 16px rgb(255 95 40 / .45), 0 3px 6px rgb(0 0 0 / .5);
+}
+.oyun-amiral-batti .dugme.dugme-ana:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 3px 7px rgb(60 10 0 / .7); }
+
+/* Kısa ekranda geçen turun üç satırlık özeti de sığar. */
+@media (max-height: 700px) {
+  .oyun-amiral-batti:has(> .alt-bilgi) { gap: 5px; }
+  .oyun-amiral-batti .yan-bilgi { gap: 1px; padding: 3px 8px; }
+  .oyun-amiral-batti .yan-bilgi small { line-height: 1.2; }
+  .oyun-amiral-batti .alt-bilgi { align-items: center; }
+  .oyun-amiral-batti .son-olay { padding-block: 2px; }
+  .oyun-amiral-batti .tur-paneli:has(> :nth-child(5)) .deniz { width: min(100%, calc((100dvh - 224px) / 3)); margin: 0 auto; }
+  .oyun-amiral-batti > .tur-ozeti { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: .8rem; line-height: 1.3; }
+  .oyun-amiral-batti:has(> .sekmeler) .deniz-cerceve { max-width: calc(100dvh - 380px); }
+}
+
+/* Hareketi azalt: tek duman durağan kalır, gerisi durur. */
+.hareket-az .oyun-amiral-batti :is(.dalga, .gemi, .kor, .duman, .kabarcik, .ab-alarm) { animation: none !important; }
+.hareket-az .oyun-amiral-batti .duman { opacity: .5; transform: translate(18%, -25%); }
+.hareket-az .oyun-amiral-batti .duman + .duman { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .oyun-amiral-batti :is(.dalga, .gemi, .kor, .duman, .kabarcik, .ab-alarm) { animation: none !important; }
+  .oyun-amiral-batti .duman { opacity: .5; transform: translate(18%, -25%); }
+  .oyun-amiral-batti .duman + .duman { display: none; }
+}
+/* Sonuç kartı da oyunun malzemesinden */
+.mac:has(.oyun-amiral-batti) .sonuc-ust { border: 1px solid #76889f; border-radius: 7px; background: linear-gradient(#3b4a60, #1a2536); box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 6px 16px rgb(0 0 0 / .5); }
+.hareket-az .oyun-amiral-batti .deniz.hedef::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .oyun-amiral-batti .deniz.hedef::before { animation: none; } }

@@ -100,3 +100,21 @@
 .oy-satir-dik .oy-satir-metin { flex-basis: 100%; }
 .oy-kim { flex-wrap: wrap; width: 100%; }
 .oy-tur-puan { display: inline-block; }
+
+/* Yazılı anlatım (karşıda bot varken) */
+.ay-liste { display: flex; flex-direction: column; gap: 4px; min-height: 62px; justify-content: flex-end; }
+.ay-satir { padding: 6px 10px; border-radius: 10px; background: rgb(0 0 0 / .28); color: #fff; text-align: left; overflow-wrap: anywhere; }
+.ay-ipucu { background: #ffe9a8; color: #2b1a00; font-size: 1.05rem; }
+.ay-tahmin { font-size: .88rem; opacity: .85; }
+/* Klavye açıkken kart, son ipuçları ve kutu birlikte görünsün diye her şey sıkışır. */
+.oy.ay-yazili { gap: 10px; }
+.oy.ay-yazili .oy-form { display: grid; grid-template-columns: 1fr auto; }
+.oy.ay-yazili .oy-form .dugme { min-height: 48px; padding: 8px 16px; }
+.oy.ay-yazili .yk-deste { min-height: 0; flex: none; }
+.oy.ay-yazili .oy-anlat { min-height: 0; flex: none; }
+.oy.ay-yazili .oy-kart.oy-anlat:not(.yk-sirt) > .oy-hedef { font-size: 1.7rem; }
+.oy.ay-yazili .yk-bas { min-height: 0; padding: 6px 12px 8px; }
+.oy.ay-yazili .yk-bas .oy-hedef { font-size: 1.7rem; }
+.oy.ay-yazili .yk-liste { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; padding: 6px 14px 10px; }
+.oy.ay-yazili .yk-liste small { grid-column: 1 / -1; }
+.oy.ay-yazili .yk-liste span { font-size: 1rem; }
