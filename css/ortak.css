@@ -115,6 +115,8 @@ input[type=text], textarea {
 .pencere > .dugme-tehlike + .dugme-tehlike { background: none; color: #ffb3b6; }
 .anahtar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; color: var(--metin); }
 .anahtar input { width: 26px; height: 26px; accent-color: var(--altin); }
+.duzey { flex-wrap: wrap; padding: 6px 0; }
+.duzey input { width: 100%; height: 34px; margin: 0; touch-action: pan-y; }
 /* Üst satırdaki oyun adının yerine oturur: sayfayı kaydırmaz, menü düğmesini örtmez. */
 #serit {
   position: fixed; z-index: 20; top: max(9px, env(safe-area-inset-top)); left: max(10px, calc(50vw - 230px)); width: calc(min(100vw, 480px) - 82px); min-height: 46px;
