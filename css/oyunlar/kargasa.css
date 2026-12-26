@@ -9,6 +9,14 @@
 .ka-sim { flex: none; display: inline-block; width: 1.5em; height: 1.5em; border-radius: 50%; vertical-align: middle; }
 .ka-portre { border-radius: 10px; }
 
+/* Tam ekran: sahne köşeden köşeye yayılır, başlık ve menü düğmesi üstünde durur. */
+.tam-ekran .mac:has(.ka-alan):not(:has(.sonuc-ust)) { padding: 0; }
+.tam-ekran .mac:has(.ka-alan):not(:has(.sonuc-ust)) > .ust { position: absolute; z-index: 3; top: max(6px, env(safe-area-inset-top)); left: 12px; right: 6px; margin: 0; pointer-events: none; }
+.tam-ekran .mac:has(.ka-alan):not(:has(.sonuc-ust)) > .ust button { pointer-events: auto; }
+.tam-ekran .mac:has(.ka-alan):not(:has(.sonuc-ust)) .mac-ad { color: #fff; text-shadow: 0 1px 3px rgb(10 35 55 / .9), 0 0 10px rgb(10 35 55 / .6); }
+.tam-ekran .mac:not(:has(.sonuc-ust)) .oyun-kargasa { margin: 0; }
+.tam-ekran .mac:not(:has(.sonuc-ust)) .ka-bas, .tam-ekran .mac:not(:has(.sonuc-ust)) .ka-oyun-ust { top: calc(max(6px, env(safe-area-inset-top)) + 54px); }
+
 /* Üst bilgi */
 .ka-bas { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .ka-bas button, .ka-kutu { pointer-events: auto; }
