@@ -655,7 +655,7 @@ export function anlatmaMotoru(s) {
       oge('div', 'oy-not', g.rol === 'anlat' && yaziliMi(g, api.adlar) ? 'Bot sesini duyamaz: ipuçlarını yaz, o da yazarak tahmin etsin.' : not), g.rol !== 'tahmin' ? oge('div', 'oy-not', 'Yan yanaysanız ekranını sakla 🙈') : '');
     if (g.turNo === 0) {
       kap.append(s.nasil ? oge('div', 'oy-not', s.nasil) : '', oge('div', 'oy-uyari', taklit ? '📹 Uzaktaysanız önce görüntülü arayın.'
-        : cok(g) ? '📞 Uzaktaysanız önce grup araması başlatın. Oyun ses iletmez.' : '📞 Uzaktaysanız önce birbirinizi arayın. Oyun ses iletmez.'));
+        : '🎙️ Uzaktaysanız yukarıdaki mikrofon düğmesinden konuşmayı açın.'));
     }
     kap.append(g.rol === 'gozcu' ? oge('div', 'oy-bekle', 'Anlatan ve tahminci hazırlanıyor…')
       : cok(g) && g.hazir[api.ben] ? oge('div', 'oy-bekle', 'Hazırsın, birazdan başlıyor…') : hazirDugme(api, g, 'Hazırım'));

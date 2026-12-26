@@ -9,7 +9,7 @@ import {
 import { anlatmaMotoru } from './anlatma-motoru.js';
 import {
   agirlikliSec, CEVAP, elSatiri, ipucuYaz, kartCek, kartDagit, kayit, kendiSoru, masaAyril, masaCiz, masaGorunum, masaHamle,
-  masaKapat, masaYeni, masaZaman, modBul, modGorunum, notlar, soruFormu, tahminFormu, tumKartlar
+  masaKapat, masaYeni, masaZaman, modBul, modGorunum, notlar, soruFormu, tahminFormu, tumKartlar, unluSuz
 } from './ben-kimim-masa.js';
 import {
   karakterSecici, kartDegistiBildir, kendiKartAcik, sahneAcilis, sahneBekleyis, sahneCevap, sahneCiz, sahneDagit, sahneHukum, sahneKartVer, sahneKondu, sahneYaziyor
@@ -19,13 +19,19 @@ const AYAR = { ipucuSirasi: 5, degistirme: 2, hedef: 2, hizliMs: 60000, bekleyis
 
 // ---------------------------------------------------------------- Hızlı Anlat
 
+// Yerli ya da yabancı kartlar biterse öteki ünlülerle sürer.
+function hizliHavuz(ctx, m, d) {
+  const l = havuzdan(ctx, m.id, unluSuz(m.id, tumKartlar(m), d.unlu), d.gorulen);
+  return l.length ? l : havuzdan(ctx, m.id, tumKartlar(m), d.gorulen);
+}
+
 const hizli = anlatmaMotoru({
   yasakli: false,
   nasil: 'Bilinen her kart +1. İki kişiyseniz ortak rekora, daha kalabalıksanız kendi puanınıza oynarsınız.',
   deste(d, ctx, adet) {
     const m = modBul(ctx, d.mod);
     const havuz = new Map((m.kaynak || [m.id]).map((x) => modBul(ctx, x)).map((x) => [x.id, {
-      m: x, liste: havuzdan(ctx, x.id, tumKartlar(x), d.gorulen), kolay: new Set(x.kartlar.kolay)
+      m: x, liste: hizliHavuz(ctx, x, d), kolay: new Set(x.kartlar.kolay)
     }]));
     const deste = [];
     let onceki = null;
@@ -271,7 +277,7 @@ function duelloGorunum(d, o, ctx) {
   const acik = d.asama === 'EL_SONU' || d.asama === 'MAC_SONU';
   const g = {
     tur: 'duello', adim: d.adim, asama: d.asama, elNo: d.elNo, hedef: d.ayar.hedef, altinEl: d.altinEl, aktif: d.aktif,
-    mod: modGorunum(ctx, d.mod),
+    mod: modGorunum(ctx, d.mod, d.ayar.unlu),
     sira: d.sira, siraSende: d.sira === o && (d.asama === 'SORU' || d.asama === 'SON_TAHMIN'),
     // Oyuncunun kendi kartı, o bulana ya da el bitene kadar hiç gönderilmez.
     kart: d.kart.map((k, i) => (i !== o || acik || d.bildi[o] ? k : null)),
@@ -376,7 +382,7 @@ function duelloKur(kap, g, api, yeniden) {
       kap.append(hamleDugme(api, 'Kartı bırak, başlayalım', 'dugme-ana', { tip: 'hazir', deger: true }));
       if (g.degistirme > 0 && !g.tahta) kap.append(hamleDugme(api, `Bunu tanımaz, değiştir (${g.degistirme})`, 'oy-ufak', { tip: 'kartDegistir', kim: o }));
     }
-    if (g.tahta) kap.append(oge('div', 'oy-not', 'Sen bu raftaki hayvanlardan birisin. Soru sor, uymayanların tahtasına dokunup indir.'));
+    if (g.tahta) kap.append(oge('div', 'oy-not', 'Sen bu raftakilerden birisin. Soru sor, uymayanların tahtasına dokunup indir.'));
     else if (g.elNo === 1) kap.append(karakterSecici(g, api));
   } else if (g.asama === 'BEKLEYIS') bekleyisCiz(kap, g, api);
   else if (g.asama === 'SORU' || g.asama === 'SON_TAHMIN') {
@@ -483,7 +489,7 @@ export default {
   ad: 'Ben Kimim?',
   emoji: '🎭',
   ozet: 'Alnındaki kartı evet-hayır sorularıyla bul ya da hızla anlat.',
-  nasil: 'Diğerlerinin kim olduğunu görürsün, kendininkini göremezsin. Sıran gelince evet-hayır sorusu sor, diğerleri cevaplasın; kim olduğunu bulunca “Ben buyum!” de. Yanlış tahmin sıranı yakar, zorlanırsan ipucu al. Uzaktaysanız soruları yazabilir ya da sesli arayabilirsiniz. Tahtalı türde herkesin önünde 28 hayvanlık bir raf durur: aldığın cevaba uymayanların tahtasına dokunup indir, sona kalan sensin. Diğerleri yalnız kaç tahtan kaldığını görür.',
+  nasil: 'Diğerlerinin kim olduğunu görürsün, kendininkini göremezsin. Sıran gelince evet-hayır sorusu sor, diğerleri cevaplasın; kim olduğunu bulunca “Ben buyum!” de. Yanlış tahmin sıranı yakar, zorlanırsan ipucu al. Uzaktaysanız soruları yazabilir ya da sesli arayabilirsiniz. Tahtalı türde herkesin önünde seçtiğin moddan 28 tahtalık bir raf durur: aldığın cevaba uymayanların tahtasına dokunup indir, sona kalan sensin. Diğerleri yalnız kaç tahtan kaldığını görür.',
   uzaktan: 'tam',
   enAz: 2,
   enCok: 6,
@@ -491,6 +497,7 @@ export default {
   ayarlar: [
     { id: 'tur', ad: 'Tür', secenekler: [{ deger: 'duello', ad: 'Soru Sor' }, { deger: 'tahta', ad: 'Tahtalı' }, { deger: 'hizli', ad: 'Hızlı Anlat 📞' }], varsayilan: 'duello' },
     { id: 'mod', ad: 'Mod', secenekler: MODLAR.map(([deger, ad]) => ({ deger, ad })), varsayilan: 'hayvanlar' },
+    { id: 'unlu', ad: 'Hangi ünlüler?', secenekler: [{ deger: 'karisik', ad: '🎲 Karışık' }, { deger: 'yerli', ad: '🇹🇷 Yerli' }, { deger: 'yabanci', ad: '🌍 Yabancı' }], varsayilan: 'karisik', goster: (a) => a.mod === 'unluler' },
     { id: 'seviye', ad: 'Seviye (Soru Sor)', secenekler: [{ deger: 'kolay', ad: 'Kolay' }, { deger: 'normal', ad: 'Normal' }, { deger: 'zor', ad: 'Zor' }], varsayilan: 'normal' },
     { id: 'hedef', ad: 'El (Soru Sor)', secenekler: [{ deger: 0, ad: 'Önerilen' }, ...[1, 2, 3].map((n) => ({ deger: n, ad: `${n} el` }))], varsayilan: 0 },
     { id: 'anlatim', ad: 'Anlatım (Hızlı Anlat)', secenekler: [{ deger: 'anlat', ad: 'Anlat' }, { deger: 'taklit', ad: 'Taklit 📹' }, { deger: 'ikisi', ad: 'İkisi' }], varsayilan: 'anlat' }
@@ -498,13 +505,14 @@ export default {
   yeniMac(ayarlar, ctx) {
     const m = modBul(ctx, ayarlar.mod);
     const n = ctx.oyuncuSayisi;
+    const unlu = m.id === 'unluler' ? ayarlar.unlu : 'karisik';
     if (ayarlar.tur === 'hizli') {
       return hizli.yeni({
-        tur: 'hizli', mod: m.id, modAdi: `${m.emoji} ${m.ad}`, anlatim: ayarlar.anlatim, sureMs: AYAR.hizliMs,
+        tur: 'hizli', unlu, mod: m.id, modAdi: `${m.emoji} ${m.ad}`, anlatim: ayarlar.anlatim, sureMs: AYAR.hizliMs,
         cizelge: hizliCizelge(n, ctx.baslayan % n), kip: n === 2 ? 'ortak' : 'bireysel', kimBildi: n > 2
       }, ctx);
     }
-    const ayar = { mod: m.id, seviye: ayarlar.seviye, hedef: ayarlar.hedef };
+    const ayar = { mod: m.id, unlu, seviye: ayarlar.seviye, hedef: ayarlar.hedef };
     const karakter = karakterAta(ctx);
     if (n > 2) return { ...masaYeni(ayar, ctx, ayarlar.tur === 'tahta'), karakter };
     const d = {

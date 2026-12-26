@@ -1,7 +1,9 @@
-// Ben Kimim, "Tahtalı" tür (2-6 kişi): dört katlı ahşap rafta 28 hayvan. Dokunulan tahta arkaya devrilir, yeniden dokununca kalkar.
+// Ben Kimim, "Tahtalı" tür (2-6 kişi): dört katlı ahşap rafta seçilen moddan 28 kart. Dokunulan tahta arkaya devrilir, yeniden dokununca kalkar.
 // Hangi tahtaların indiği yalnız bu telefonda durur (api.ozel). Karşıya yalnız ayakta kalan tahta sayısı gider.
 import { cal } from '../cekirdek/ses.js';
 import { dizi, hamleDugme, havuzdan, kullanildi, oge, TITRE } from './ortak-anlatma.js';
+import { agirlikliSec, modBul, tumKartlar, unluSuz } from './ben-kimim-masa.js';
+import { FOTO, FOTO_SUTUN } from './ben-kimim-foto.js';
 
 const KAT = 4, SUTUN = 7;
 export const TAHTA_SAYISI = KAT * SUTUN;
@@ -13,16 +15,28 @@ const ADLAR = Object.keys(HAYVAN);
 
 // ---------------------------------------------------------------- kurallar
 
-const isaretle = (d, ctx, kart) => { d.gorulen.push(kart); kullanildi(ctx, 'hayvanlar', ADLAR, kart); };
+// Rafa çıkabilecek kartlar: hayvanların resmi, ünlülerin fotoğrafı olanlar; öteki modlarda tahtada ad yazar.
+function rafKartlari(ctx, id) {
+  if (id === 'hayvanlar') return ADLAR;
+  const l = tumKartlar(modBul(ctx, id));
+  return id === 'unluler' ? l.filter((k) => FOTO.includes(k)) : l;
+}
+const isaretle = (d, ctx, kart) => { d.gorulen.push(kart); kullanildi(ctx, d.mod, rafKartlari(ctx, d.mod), kart); };
 
-// Oyuncuların kartlarını ve aralarına karışan öteki hayvanları seçer. Dizilişte kartların yeri belli olmaz.
+// Elin modunu, oyuncuların kartlarını ve aralarına karışan öteki kartları seçer. Dizilişte kartların yeri belli olmaz.
 export function tahtaDagit(d, ctx) {
-  let l = havuzdan(ctx, 'hayvanlar', ADLAR, d.gorulen);
-  if (l.length < TAHTA_SAYISI) { d.gorulen = []; l = havuzdan(ctx, 'hayvanlar', ADLAR, []); } // uzun maç: liste baştan
-  d.mod = 'hayvanlar';
+  const secilen = modBul(ctx, d.ayar.mod);
+  let aday = secilen.kaynak || [secilen.id];
+  if (aday.length > 1) aday = aday.filter((x) => x !== d.mod);
+  d.mod = agirlikliSec(ctx, aday);
+  const hepsi = unluSuz(d.mod, rafKartlari(ctx, d.mod), d.ayar.unlu);
+  let l = havuzdan(ctx, d.mod, hepsi, d.gorulen);
+  if (l.length < d.aktif.length) { d.gorulen = d.gorulen.filter((k) => !hepsi.includes(k)); l = havuzdan(ctx, d.mod, hepsi, []); } // uzun maç: liste baştan
   d.kart = d.aktif.map((a) => (a ? l.shift() : null));
   const kartlar = d.kart.filter((k) => k !== null);
-  d.tahta = ctx.karistir([...kartlar, ...ctx.karistir(l).slice(0, TAHTA_SAYISI - kartlar.length)]);
+  // Dar listede (yabancı ünlüler) raf, önceki ellerde çıkanlarla tamamlanır.
+  const dolgu = [...ctx.karistir(l), ...ctx.karistir(hepsi.filter((k) => !l.includes(k) && !kartlar.includes(k)))];
+  d.tahta = ctx.karistir([...kartlar, ...dolgu.slice(0, TAHTA_SAYISI - kartlar.length)]);
   d.ayakta = dizi(d.aktif.length, TAHTA_SAYISI);
   kartlar.forEach((k) => isaretle(d, ctx, k));
   return true;
@@ -81,7 +95,7 @@ export function rafSahnesi(g, api) {
 
 // Tahmin yazılmaz, raftan seçilir.
 export const tahtaTahmin = (api, secim, hamle, ek) => oge('div', 'oy-ikili',
-  hamleDugme(api, secim ? `${HAYVAN[secim]} Ben ${secim}!` : 'Rafta kendini seç', 'dugme-ana', () => (secim ? hamle(secim) : null), !secim), ek);
+  hamleDugme(api, secim ? `${HAYVAN[secim] ?? '🎯'} Ben ${secim}!` : 'Rafta kendini seç', 'dugme-ana', () => (secim ? hamle(secim) : null), !secim), ek);
 
 let sayi = null;    // { g, api } son görünüm
 let saySaati = 0;
@@ -132,6 +146,25 @@ function dokun(i, api, elNo) {
   yaz();
 }
 
+// Uzun adlar tahtaya sığsın: ünlülerde bilinen kısa ad, uzun sözcüklerde hece arası, en uzun parçaya göre yazı boyu.
+const KISA = { 'Wolfgang Amadeus Mozart': 'Mozart', 'Ludwig van Beethoven': 'Beethoven', 'Leonardo da Vinci': 'da Vinci', 'Vincent van Gogh': 'van Gogh', 'Orhan Veli Kanık': 'Orhan Veli', 'Reşat Nuri Güntekin': 'Reşat Nuri', 'William Shakespeare': 'Shakespeare' };
+function tahtaYuzu(ad, mod) {
+  if (mod === 'hayvanlar') {
+    return oge('span', 'bt-yuz', oge('span', 'bt-resim', HAYVAN[ad] ?? '🐾'), oge('span', `bt-ad${ad.includes(' ') ? ' orta' : ad.length === 9 ? ' uzun' : ad.length > 5 ? ' orta' : ''}`, ad.length > 9 ? ad.replace('mbağa', 'm\u00ADbağa') : ad));
+  }
+  const kisa = KISA[ad] ?? ad, foto = mod === 'unluler' ? FOTO.indexOf(ad) : -1;
+  const yazi = kisa.split(' ').map((s) => (s.length > 9 ? s.replace(/(\p{L}{2,}?)(?=[^aeıioöuüâî\W][aeıioöuüâî]\p{L})/giu, '$1\u00AD') : s)).join(' ');
+  const ic = oge('span', 'bt-ad', yazi);
+  const enUzun = Math.max(...yazi.split(/[ \u00AD]/).length > 1 && kisa.split(' ').some((s) => s.length > 9) ? [9] : [0], ...kisa.split(' ').filter((s) => s.length <= 9).map((s) => s.length));
+  ic.style.fontSize = `${Math.max(7, Math.min(foto >= 0 ? 8.5 : 10.5, 66 / enUzun))}px`;
+  if (foto < 0) return oge('span', 'bt-yuz bt-yazili', ic);
+  const f = oge('span', 'bt-foto');
+  const satir = Math.ceil(FOTO.length / FOTO_SUTUN);
+  f.style.backgroundSize = `${FOTO_SUTUN * 100}% ${satir * 100}%`;
+  f.style.backgroundPosition = `${(foto % FOTO_SUTUN) / (FOTO_SUTUN - 1) * 100}% ${Math.floor(foto / FOTO_SUTUN) / (satir - 1) * 100}%`;
+  return oge('span', 'bt-yuz bt-fotolu', f, ic);
+}
+
 // Rafı kurar ya da eşitler. sec: tahmin için tahta seçiliyorsa çağrılacak işlev; acik: el bitince kendi kartın.
 export function rafCiz(g, api, { sec = null, secili = null, acik = null, elYazi = '' } = {}) {
   if (!r || r.el !== g.elNo || r.liste.join() !== g.tahta.join()) {
@@ -139,8 +172,7 @@ export function rafCiz(g, api, { sec = null, secili = null, acik = null, elYazi 
     const kayit = api.ozel.al('tahta');
     const inik = new Set(kayit && kayit.elNo === g.elNo && Array.isArray(kayit.inik) ? kayit.inik.filter((i) => Number.isInteger(i) && i >= 0 && i < TAHTA_SAYISI) : []);
     const taslar = g.tahta.map((ad, i) => {
-      const yuz = oge('span', 'bt-yuz', oge('span', 'bt-resim', HAYVAN[ad] ?? '🐾'), oge('span', `bt-ad${ad.includes(' ') ? ' orta' : ad.length === 9 ? ' uzun' : ad.length > 5 ? ' orta' : ''}`, ad.length > 9 ? ad.replace('mbağa', 'm\u00ADbağa') : ad));
-      const b = oge('button', 'bt-tahta', yuz);
+      const b = oge('button', 'bt-tahta', tahtaYuzu(ad, g.mod.id));
       b.type = 'button';
       b.setAttribute('aria-label', ad);
       b.style.setProperty('--s', String(i % SUTUN + Math.floor(i / SUTUN) * 2));
@@ -149,7 +181,7 @@ export function rafCiz(g, api, { sec = null, secili = null, acik = null, elYazi 
     });
     const baslik = oge('span', 'bt-baslik');
     r = { el: g.elNo, liste: g.tahta, taslar, inik, baslik, sec: null, secili: null };
-    r.kok = oge('div', 'bt-raf kurulur', oge('div', 'bt-ust', baslik),
+    r.kok = oge('div', `bt-raf kurulur bt-${g.mod.id}`, oge('div', 'bt-ust', baslik),
       ...dizi(KAT, (k) => oge('div', 'bt-kat', ...taslar.slice(k * SUTUN, (k + 1) * SUTUN))));
     const { kok } = r;
     setTimeout(() => kok.classList.remove('kurulur'), 1100);

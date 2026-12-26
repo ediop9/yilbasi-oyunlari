@@ -19,6 +19,11 @@ export const CEVAP = { evet: ['Evet', '✔'], hayir: ['Hayır', '✖'], kismen: 
 export const modBul = (ctx, id) => ctx.veri.benKimim.modlar.find((m) => m.id === id);
 export const tumKartlar = (m) => [...m.kartlar.kolay, ...m.kartlar.orta, ...m.kartlar.zor];
 
+// Ünlüler seçilince yerli ya da yabancı diye daraltılır.
+const YABANCI = new Set('Lionel Messi|Albert Einstein|Leonardo da Vinci|William Shakespeare|Leonardo DiCaprio|Tom Hanks|Adele|Beyoncé|Roger Federer|Pelé|Elvis Presley|Freddie Mercury|Emma Watson|Neil Armstrong|Marie Curie|Nikola Tesla|Isaac Newton|Wolfgang Amadeus Mozart|Vincent van Gogh|Frida Kahlo|Audrey Hepburn|Usain Bolt|Rafael Nadal|Jules Verne|Ludwig van Beethoven|Galileo Galilei|Serena Williams|Thomas Edison'.split('|'));
+const unluSecili = (id, unlu) => id === 'unluler' && (unlu === 'yerli' || unlu === 'yabanci');
+export const unluSuz = (id, l, unlu) => (unluSecili(id, unlu) ? l.filter((k) => YABANCI.has(k) === (unlu === 'yabanci')) : l);
+
 // Karışık'ta "ask" modunun ağırlığı 1, ötekilerin 2.
 export function agirlikliSec(ctx, idler) {
   const a = idler.map((x) => (x === 'ask' ? 1 : 2));
@@ -28,7 +33,7 @@ export function agirlikliSec(ctx, idler) {
 
 export function kartCek(d, ctx) {
   const m = modBul(ctx, d.mod);
-  const kart = havuzdan(ctx, m.id, m.kartlar[d.zorluk], d.gorulen)[0];
+  const kart = havuzdan(ctx, m.id, unluSuz(m.id, m.kartlar[d.zorluk], d.ayar.unlu), d.gorulen)[0];
   if (kart === undefined) return null;
   d.gorulen.push(kart);
   kullanildi(ctx, m.id, tumKartlar(m), kart);
@@ -38,8 +43,10 @@ export function kartCek(d, ctx) {
 // Yeni elin modunu, zorluğunu ve kartlarını seçer; kart yetmiyorsa false.
 export function kartDagit(d, ctx) {
   const secilen = modBul(ctx, d.ayar.mod);
-  const kalan = (m, z) => m.kartlar[z].filter((k) => !d.gorulen.includes(k)).length;
-  const uygunZ = (m) => SEVIYE[d.ayar.seviye].filter((z) => kalan(m, z) >= etkinler(d).length);
+  const kalan = (m, z) => unluSuz(m.id, m.kartlar[z], d.ayar.unlu).filter((k) => !d.gorulen.includes(k)).length;
+  const yeten = (m, l) => l.filter((z) => kalan(m, z) >= etkinler(d).length);
+  // Daraltılmış ünlülerde seçilen seviye yetmezse öteki seviyelere geçilir.
+  const uygunZ = (m) => { const l = yeten(m, SEVIYE[d.ayar.seviye]); return l.length || !unluSecili(m.id, d.ayar.unlu) ? l : yeten(m, SEVIYE.normal.concat('zor')); };
   let aday = (secilen.kaynak || [secilen.id]).filter((x) => uygunZ(modBul(ctx, x)).length && !(secilen.kaynak && x === 'ask' && d.askCikti));
   if (aday.length > 1) aday = aday.filter((x) => x !== d.mod);
   if (!aday.length) return false;
@@ -53,9 +60,11 @@ export function kartDagit(d, ctx) {
   return true;
 }
 
-export const modGorunum = (ctx, id) => {
+export const modGorunum = (ctx, id, unlu) => {
   const m = modBul(ctx, id);
-  return { id: m.id, ad: m.ad, emoji: m.emoji, baslik: m.soruBasligi, ornekler: m.ornekSorular };
+  const g = { id: m.id, ad: m.ad, emoji: m.emoji, baslik: m.soruBasligi, ornekler: m.ornekSorular };
+  if (!unluSecili(id, unlu)) return g;
+  return { ...g, unlu, ad: unlu === 'yerli' ? 'Yerli Ünlüler' : 'Yabancı Ünlüler', ornekler: g.ornekler.filter((x) => x !== 'Türk müyüm?') };
 };
 
 const GUNLUK = 80;
@@ -447,7 +456,7 @@ export function masaGorunum(d, o, ctx) {
   const gizliOy = d.asama === 'TAHMIN_OY' && d.sira === o;
   const oylayan = d.oylama ? beklenen(d, ctx).filter((i) => i !== d.sira) : [];
   const g = {
-    tur: 'masa', adim: d.adim, asama: gizliOy ? 'BEKLEYIS' : d.asama, elNo: d.elNo, elSayisi: d.elSayisi, aktif: d.aktif, mod: modGorunum(ctx, d.mod), sira: d.sira,
+    tur: 'masa', adim: d.adim, asama: gizliOy ? 'BEKLEYIS' : d.asama, elNo: d.elNo, elSayisi: d.elSayisi, aktif: d.aktif, mod: modGorunum(ctx, d.mod, d.ayar.unlu), sira: d.sira,
     siraSende: d.sira === o && d.asama === 'SORU' && !d.oylama,
     // Kendi kartın, sen bulana ya da el bitene kadar hiç gönderilmez.
     kart: d.kart.map((k, i) => (i !== o || acik || d.bulduTur[o] !== null ? k : null)),
@@ -573,7 +582,7 @@ function panelKur(kap, g, api, yeniden) {
   if (!g.tahta) kap.append(elSatiri(g, `${g.elNo}/${g.elSayisi}. el`));
   if (g.asama === 'KART_KONTROL') {
     kap.append(oge('div', 'oy-not', 'Belli etme! Yan yanaysanız ekranını sakla 🙈'), kucukSayacYeri(), hazirDugme(api, g, 'Kartları bırak, başlayalım'));
-    if (g.tahta) kap.append(oge('div', 'oy-not', 'Sen bu raftaki hayvanlardan birisin. Soru sor, uymayanların tahtasına dokunup indir.'));
+    if (g.tahta) kap.append(oge('div', 'oy-not', 'Sen bu raftakilerden birisin. Soru sor, uymayanların tahtasına dokunup indir.'));
     else if (g.elNo === 1) kap.append(karakterSecici(g, api));
     if (!g.hazir[api.ben] && !g.tahta) {
       kap.append(oge('div', 'oy-not', 'Kartını tanımayacak biri varsa değiştir:'), oge('div', 'bk-izgara', ...otekiler(g, api).map((o) =>

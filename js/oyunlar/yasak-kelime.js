@@ -42,7 +42,7 @@ export default {
   ad: 'Yasak Kelime',
   emoji: '🤐',
   ozet: 'Yasak kelimeleri söylemeden anlat; süre dolmadan bilsinler.',
-  nasil: 'Ekrandaki kelimeyi, altındaki yasak kelimeleri ve köklerini söylemeden anlat; sıradaki tahminciler yüksek sesle bilsin. Bilinen kart +1, ağızdan kaçan yasak kelime −1, tur başına 3 pas var. Üç ve daha çok kişiyseniz oynamayanlar gözcüdür: yasak kelimeyi duyunca “YASAK!” düğmesine basar; iki kişiyseniz kartlara tur sonunda birlikte bakarsınız. Uzaktayken sesli arama şarttır.',
+  nasil: 'Ekrandaki kelimeyi, altındaki yasak kelimeleri ve köklerini söylemeden anlat; sıradaki tahminciler yüksek sesle bilsin. Bilinen kart +1, ağızdan kaçan yasak kelime −1, tur başına 3 pas var. Üç ve daha çok kişiyseniz oynamayanlar gözcüdür: yasak kelimeyi duyunca “YASAK!” düğmesine basar; iki kişiyseniz kartlara tur sonunda birlikte bakarsınız. Uzaktaysanız mikrofon düğmesinden sesli konuşmayı açın.',
   uzaktan: 'arama',
   sahne: 'sakin', // stüdyo kendi arka planını çizer; kar boşa çalışmasın
   enAz: 2,
