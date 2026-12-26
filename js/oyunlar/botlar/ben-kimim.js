@@ -2,6 +2,7 @@
 import { bolum, coz, tahminDogru, tahminKarti, yanit } from './ben-kimim-anla.js';
 import { hizliBot } from './anlatma-bot.js';
 import { cagrisim } from './yasak-kelime.js';
+import { unluSuz } from '../ben-kimim-masa.js';
 
 const COK = 0.05; // ters cevap: karşıdaki yanılmış olabilir, aday tümden silinmez
 const hamle = (h, ms) => ({ h, ms: Math.round(ms) });
@@ -35,7 +36,7 @@ function dusun(g, b) {
   // Masada görülen ve önceki ellerde çıkan kartlar bende olamaz.
   const cikan = new Set([...(b.bellek.cikan || []), ...g.kart.filter(Boolean)]);
   // Tahtalı'da kart yalnız raftaki hayvanlardan biridir.
-  const havuz = g.tahta ? bil.kart.filter((k) => g.tahta.includes(k)) : bil.kart;
+  const havuz = g.tahta ? bil.kart.filter((k) => g.tahta.includes(k)) : unluSuz(mod, bil.kart, g.mod.unlu);
   let aday = havuz.filter((k) => !cikan.has(k) && !yanlis.has(k)).map((kart) => ({ kart, p: agirlik(kart, bilgi) }));
   if (!aday.length) aday = havuz.map((kart) => ({ kart, p: agirlik(kart, bilgi) }));
   const t = aday.reduce((x, y) => x + y.p, 0);
