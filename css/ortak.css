@@ -144,3 +144,12 @@ body:has(.sonuc-ust) > canvas { z-index: 0 !important; }
 .yeni-surum { flex: none; border-color: var(--altin); }
 .surum-uyarisi { border-color: var(--altin); font-size: .9rem; }
 .kisi-ekle { margin-top: 10px; }
+.kaynak { overflow-wrap: anywhere; }
+.konus-dugme.konusuyor { border-color: var(--yesil); box-shadow: 0 0 0 2px var(--yesil); }
+.kisiler + .konus-dugme, .kisi-ekle + .konus-dugme { margin-top: 10px; }
+.konusanlar { margin: 12px 0; gap: 10px; }
+.konusanlar small { display: block; font-weight: 400; color: var(--soluk); }
+.konusanlar li { flex-wrap: wrap; }
+.konusanlar .kisi-ad { flex: 1 0 100%; }
+.konusanlar .kucuk-dugme { flex: 1 !important; min-height: 48px; }
+.konusanlar .sessiz { background: #4a2330; border-color: var(--kirmizi); }
