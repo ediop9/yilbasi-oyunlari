@@ -329,6 +329,7 @@ export function ayarPenceresi(s) {
     e('label', { for: 'ayar-ad', metin: 'Adın' }), adKutu,
     duzey('Ses düzeyi', s.ses, s.sesDegis),
     duzey('Arka plan sesi (deniz, rüzgâr)', s.ortam, s.ortamDegis),
+    s.tamEkran === null ? null : anahtar('Tam ekran', s.tamEkran, x => { if (x) kapat(); s.tamEkranDegis(x); }),
     anahtar('Titreşim', s.titresim, s.titresimDegis),
     anahtar('Hareketi azalt', s.hareketAz, s.hareketDegis),
     s.kurucu ? dugme('Skoru Sıfırla', async () => { if (await onayla('Gece skoru sıfırlansın mı?', 'Sıfırla')) s.skorSifirla(); }, 'genis') : null,

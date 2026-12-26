@@ -32,7 +32,7 @@ let ayar, oda = null, oyunlar = new Map(), efekt = {}, davet = null, uyku = null
 let sonIstek = -Infinity;
 let siraVardi = false, bittiGorulen = '', sonDokunma = performance.now(), seritSaati = null, odaTazele = null;
 
-function ayarOku() { ayar = { ad: '', titresim: true, hareketAz: false, sesDuzeyi: 70, ortamDuzeyi: 70, ...(depo.al('ayar') ?? {}) }; hareketUygula(); ses.ayarla(ayar); }
+function ayarOku() { ayar = { ad: '', titresim: true, hareketAz: false, sesDuzeyi: 70, ortamDuzeyi: 70, tamEkran: false, ...(depo.al('ayar') ?? {}) }; hareketUygula(); ses.ayarla(ayar); }
 function ayarYaz(y) { Object.assign(ayar, y); depo.koy('ayar', ayar); hareketUygula(); ses.ayarla(ayar); }
 function hareketUygula() {
   document.documentElement.classList.toggle('hareket-az', !!ayar.hareketAz || azHareket.matches);
@@ -40,6 +40,22 @@ function hareketUygula() {
   efekt.hareketiAzalt?.(!!ayar.hareketAz);
 }
 azHareket.addEventListener('change', hareketUygula);
+
+// ---- Tam ekran ----
+// Tarayıcı tam ekranı yalnız dokunuşla açar: ayar açıkken uygulama yeniden açılınca ya da ekrandan çıkılınca ilk dokunuşta geçilir.
+const tamEkranVar = () => !!document.fullscreenEnabled;
+function tamEkranUygula() {
+  if (!ayar || !tamEkranVar() || ayar.tamEkran === !!document.fullscreenElement) return;
+  const s = ayar.tamEkran ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen();
+  s?.catch(() => { /* izin verilmedi; sonraki dokunuşta yeniden denenir */ });
+}
+function tamEkranDegis(tamEkran) { ayarYaz({ tamEkran }); tamEkranUygula(); }
+// Pencere açıkken geçilmez: tam ekran olan sayfa pencerenin önüne çıkabilir.
+document.addEventListener('click', () => { if (ayar?.tamEkran && !document.querySelector('dialog[open]')) tamEkranUygula(); });
+document.addEventListener('fullscreenchange', () => {
+  document.documentElement.classList.toggle('tam-ekran', !!document.fullscreenElement);
+  if (document.fullscreenElement && !ayar?.tamEkran) tamEkranUygula();
+});
 
 function titret(desen) {
   if (!ayar.titresim || document.hidden || !navigator.vibrate || !navigator.userActivation?.hasBeenActive) return;
@@ -220,7 +236,25 @@ function degisti(neden) {
 // Yeni sürüm arka planda iner ve bekler. Sayfa yalnız oyuncu düğmeye basınca yenilenir; maçta düğme görünmez.
 let kayit = null, sonSurum = -Infinity, sonBakis = 0, guncelleniyor = false;
 const bekleyenSurum = () => (navigator.serviceWorker?.controller ? kayit?.waiting ?? null : null);
+// Yeni sürüm inince uygulama kendiliğinden yenilenir; maçı, konuşmayı, açık pencereyi, yazılan yazıyı ve bekleyen daveti bölmez.
+// Yenileme işe yaramazsa döngüye girmesin diye on dakikada bir denenir; düğme her zaman durur.
+let otomatikSaat = null;
+const guncellenebilir = () => bekleyenSurum() && !guncelleniyor && !calisan && !konusma?.icinde && !davet && !document.hidden && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea');
+function otomatikGuncelle() {
+  if (otomatikSaat || !guncellenebilir()) return;
+  otomatikSaat = setTimeout(() => {
+    otomatikSaat = null;
+    if (!guncellenebilir()) return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('yo:otomatik') ?? 0) < 600000) return;
+      sessionStorage.setItem('yo:otomatik', String(Date.now()));
+    } catch { return; }
+    guncelle();
+  }, 1200);
+}
+setInterval(otomatikGuncelle, 5000);
 function ustEkler() {
+  otomatikGuncelle();
   const yer = calisan ? null : uyg.querySelector('.karsilama > .kart, .ekran > .oyun-liste, .lobi > .kart');
   if (!yer) return;
   const farkli = oda?.farkliSurum() ?? [], imza = `${!!bekleyenSurum()}|${farkli.join()}`;
@@ -484,6 +518,7 @@ function oyunMenusu(o) {
   ar.pencere(o.ad, kapat => [
     e('p', { metin: ar.nasilMetni(o, oda?.g?.mac?.adlar.length ?? 2) }),
     dugme('Oda ve Oyuncular', () => { kapat(); odaPenceresi(); }, 'genis'),
+    tamEkranVar() ? dugme(ayar.tamEkran ? 'Tam Ekrandan Çık' : 'Tam Ekran', () => { kapat(); tamEkranDegis(!ayar.tamEkran); }, 'genis') : null,
     dugme('Ayarlar', () => { kapat(); ayarlarAc(); }, 'genis'),
     kurucu ? dugme('Oyunu Bitir', async () => {
       kapat();
@@ -498,6 +533,7 @@ function ayarlarAc() {
     kurucu: oda.rol === 0, ad: ayar.ad, titresim: ayar.titresim, hareketAz: ayar.hareketAz, ses: ayar.sesDuzeyi, ortam: ayar.ortamDuzeyi,
     adDegis: a => { const ad = adDuzelt(a); if (ad) { ayarYaz({ ad }); oda?.adDegistir(ad); } return ayar.ad; },
     titresimDegis: titresim => ayarYaz({ titresim }), hareketDegis: hareketAz => ayarYaz({ hareketAz }),
+    tamEkran: tamEkranVar() ? ayar.tamEkran : null, tamEkranDegis,
     // Parmak kalkınca örnek ses çalar ki düzey duyulsun.
     sesDegis: (x, son) => { ayarYaz({ sesDuzeyi: x }); if (son) ses.cal(ses.ortamda() ? 'top' : 'dogru'); },
     ortamDegis: (x, son) => { ayarYaz({ ortamDuzeyi: x }); if (son && !ses.ortamda()) ses.cal('uzakTop', { guc: x / 70 }); },
