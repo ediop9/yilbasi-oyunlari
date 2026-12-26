@@ -7,10 +7,13 @@
   },
   "cizTahmin": {
     "renkler": [
-      {"ad": "Siyah", "kod": "#1c1c28"}, {"ad": "Kırmızı", "kod": "#d62839"}, {"ad": "Turuncu", "kod": "#f3722c"}, {"ad": "Sarı", "kod": "#f9c74f"},
-      {"ad": "Yeşil", "kod": "#2a9d4b"}, {"ad": "Mavi", "kod": "#277da1"}, {"ad": "Mor", "kod": "#7b4bb7"}, {"ad": "Kahverengi", "kod": "#7f5539"}
+      {"ad": "Siyah", "kod": "#1c1c28"}, {"ad": "Beyaz", "kod": "#ffffff"}, {"ad": "Kırmızı", "kod": "#d62839"}, {"ad": "Turuncu", "kod": "#f3722c"},
+      {"ad": "Sarı", "kod": "#f9c74f"}, {"ad": "Yeşil", "kod": "#2a9d4b"}, {"ad": "Mavi", "kod": "#2f7fd6"}, {"ad": "Mor", "kod": "#7b4bb7"},
+      {"ad": "Pembe", "kod": "#ff8fb1"}, {"ad": "Kahverengi", "kod": "#7f5539"}, {"ad": "Gri", "kod": "#8d93a3"}, {"ad": "Ten rengi", "kod": "#f4c7a1"},
+      {"ad": "Açık mavi", "kod": "#9bd8ff"}, {"ad": "Açık yeşil", "kod": "#a8dd6b"}, {"ad": "Lacivert", "kod": "#1d2f74"}, {"ad": "Koyu yeşil", "kod": "#14603a"},
+      {"ad": "Bordo", "kod": "#8f1a30"}, {"ad": "Turkuaz", "kod": "#1fb5a8"}, {"ad": "Bej", "kod": "#f1dcb0"}, {"ad": "Lila", "kod": "#cdb4f6"},
+      {"ad": "Fuşya", "kod": "#d6248e"}, {"ad": "Açık gri", "kod": "#d5dae6"}, {"ad": "Koyu kahve", "kod": "#4a2c1a"}, {"ad": "Altın", "kod": "#d49a1f"}
     ],
-    "kalinliklar": [3, 7, 14],
     "kelimeler": {
       "kolay": ["Güneş", "Ev", "Kedi", "Balık", "Ağaç", "Çiçek", "Elma", "Araba", "Bulut", "Yıldız", "Kalp", "Şemsiye", "Gözlük", "Kardan adam", "Mum", "Balon", "Muz", "Karpuz", "Yılan", "Kelebek", "Örümcek", "Uçurtma", "Dondurma", "Pizza", "Anahtar", "Saat", "Bisiklet", "Uçak", "Gemi", "Tren", "Çorap", "Şapka", "Kaşık", "Makas", "Merdiven", "Masa", "Sandalye", "Yatak", "Televizyon", "Telefon", "Yumurta", "Havuç", "Mantar", "Tavşan", "Fil", "Zürafa", "Salyangoz", "Kaplumbağa", "Penguen", "Ördek", "Gökkuşağı", "Şimşek", "Göz", "El", "Diş", "Yüzük", "Top", "Hediye paketi", "Çam ağacı", "Kupa"],
       "orta": ["Ahtapot", "Deve", "Kirpi", "Timsah", "Baykuş", "Yarasa", "Kanguru", "Denizatı", "Dinozor", "Ejderha", "Robot", "Hayalet", "Korsan", "Palyaço", "Astronot", "Deniz kızı", "Büyücü", "Roket", "Helikopter", "Denizaltı", "Traktör", "Kamyon", "Kaykay", "Yel değirmeni", "Deniz feneri", "Köprü", "Piramit", "Kale", "Çadır", "Volkan", "Ada", "Şelale", "Çaydanlık", "Çamaşır makinesi", "Buzdolabı", "Diş fırçası", "Mikroskop", "Dürbün", "Fotoğraf makinesi", "Gitar", "Davul", "Piyano", "Trompet", "Hamburger", "Simit", "Döner", "Mısır", "Ananas", "Üzüm", "Pasta", "Kaktüs", "Korkuluk", "Trafik lambası", "Dönme dolap", "Atlıkarınca", "Hazine sandığı", "Pusula", "Paraşüt", "Kızak", "Tahterevalli"],
