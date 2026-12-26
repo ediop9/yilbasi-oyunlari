@@ -80,7 +80,7 @@ function sira(g, b) {
 
 // Tahtalı: aldığı cevaplara uymayanları indirir; karşıya yalnız kalan sayı gider.
 function tahtaSay(g, b) {
-  if (!g.tahta || g.asama !== 'SORU' || !g.gunluk.some((x) => x.kim === b.ben)) return null;
+  if (!g.tahta || g.asama !== 'SORU' || g.kart[b.ben] !== null || !g.gunluk.some((x) => x.kim === b.ben)) return null;
   const { aday } = dusun(g, b);
   const n = aday.filter((x) => x.p > aday[0].p * 0.2).length;
   return n < g.ayakta[b.ben] ? hamle({ tip: 'tahtaSay', elNo: g.elNo, n }, 900) : null;
@@ -170,5 +170,5 @@ export default function bot(g, b) {
     return hizliBot(g, b, mod && !mod.kaynak ? liste.filter((x) => x.grup === mod.id) : liste);
   }
   kartlariYaz(g, b);
-  return g.tur === 'masa' ? masa(g, b) : tahtaSay(g, b) ?? duello(g, b);
+  return tahtaSay(g, b) ?? (g.tur === 'masa' ? masa(g, b) : duello(g, b));
 }
