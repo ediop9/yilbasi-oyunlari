@@ -47,9 +47,8 @@
 
 /* Orta alan */
 .hh-orta { grid-area: 2 / 2 / 11 / 7; position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 5px; margin: 3px; padding: 6px; border-radius: 12px; background: radial-gradient(circle at 50% 20%, #2a3c82, #0e1a40 75%); }
-.hh-gosterge { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; }
-.hh-saat { font: 800 1.35rem/1 ui-monospace, Consolas, monospace; color: var(--altin); }
-.hh-tur { font-size: .72rem; color: var(--soluk); text-align: center; white-space: nowrap; }
+.hh-gosterge { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.hh-zam { font-weight: 800; font-size: .95rem; color: var(--altin); white-space: nowrap; }
 .hh-kumbara { display: flex; align-items: center; gap: 3px; font-size: .78rem; font-weight: 700; }
 .hh-kumbara img { width: 20px; height: 20px; }
 .hh-zarlar { display: flex; justify-content: center; align-items: center; gap: 16px; flex: 1; min-height: 60px; }
@@ -102,7 +101,7 @@
 .hh-yerler > div { display: flex; align-items: center; gap: 8px; }
 .hh-yerler img { width: 26px; height: 26px; }
 .hh-yerler span { flex: 1; }
-@media (min-width: 400px) and (min-height: 820px) { .hh-ad { font-size: 11.5px; } .hh-fiyat { font-size: 11.5px; } .hh-tapu { font-size: .95rem; } .hh-tur { font-size: .82rem; } .hh-zar { width: 66px; height: 66px; } }
+@media (min-width: 400px) and (min-height: 820px) { .hh-ad { font-size: 11.5px; } .hh-fiyat { font-size: 11.5px; } .hh-tapu { font-size: .95rem; } .hh-zar { width: 66px; height: 66px; } }
 @media (min-height: 700px) { .hh-kisi { min-height: 48px; } }
 .hh-tutar-satir { display: flex; align-items: baseline; gap: 5px; }
 .hh-servet { display: none; font-size: .62rem; color: var(--soluk); white-space: nowrap; }
