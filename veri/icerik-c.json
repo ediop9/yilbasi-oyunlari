@@ -2,7 +2,7 @@
   "surum": 2,
   "oyun": "han-hamam",
   "ad": "Han Hamam",
-  "altBaslik": "Gece yarısına kadar İstanbul kimin?",
+  "altBaslik": "İstanbul kimin olacak?",
   "paraBirimi": { "ad": "Altın", "simge": "altin" },
   "ayar": {
     "baslangicPara": 1200,
@@ -24,17 +24,17 @@
     "devralmaKati": 2,
     "satisOrani": 0.5,
     "sonBolumTurSayisi": 6,
-    "sonBolumKiraKati": 2,
+    "sonBolumKiraKati": 2, "zamOrani": 0.25,
     "kumbaraBaslangic": 100,
     "saatAdimiDakika": 5,
     "kisaOyunTurSayisi": 24
   },
   "kisiyeGore": {
-    "2": { "turSayisi": 36, "kisaOyunTurSayisi": 24, "saatAdimiDakika": 5, "sonBolumTurSayisi": 6, "siraEki": [0, 50], "ikinciSansHakki": 0, "kararSuresiSn": 0 },
-    "3": { "turSayisi": 30, "kisaOyunTurSayisi": 20, "saatAdimiDakika": 5, "sonBolumTurSayisi": 6, "siraEki": [0, 150, 300], "ikinciSansHakki": 1, "kararSuresiSn": 30 },
-    "4": { "turSayisi": 24, "kisaOyunTurSayisi": 16, "saatAdimiDakika": 6, "sonBolumTurSayisi": 5, "siraEki": [0, 110, 220, 330], "ikinciSansHakki": 1, "kararSuresiSn": 30 },
-    "5": { "turSayisi": 20, "kisaOyunTurSayisi": 14, "saatAdimiDakika": 6, "sonBolumTurSayisi": 5, "siraEki": [0, 120, 240, 360, 480], "ikinciSansHakki": 1, "kararSuresiSn": 25 },
-    "6": { "turSayisi": 18, "kisaOyunTurSayisi": 12, "saatAdimiDakika": 6, "sonBolumTurSayisi": 5, "siraEki": [0, 110, 220, 330, 440, 550], "ikinciSansHakki": 1, "kararSuresiSn": 20 }
+    "2": {"zamTuru": 10,  "turSayisi": 36, "kisaOyunTurSayisi": 24, "saatAdimiDakika": 5, "sonBolumTurSayisi": 6, "siraEki": [0, 50], "ikinciSansHakki": 0, "kararSuresiSn": 0 },
+    "3": {"zamTuru": 8,  "turSayisi": 30, "kisaOyunTurSayisi": 20, "saatAdimiDakika": 5, "sonBolumTurSayisi": 6, "siraEki": [0, 150, 300], "ikinciSansHakki": 1, "kararSuresiSn": 30 },
+    "4": {"zamTuru": 6,  "turSayisi": 24, "kisaOyunTurSayisi": 16, "saatAdimiDakika": 6, "sonBolumTurSayisi": 5, "siraEki": [0, 110, 220, 330], "ikinciSansHakki": 1, "kararSuresiSn": 30 },
+    "5": {"zamTuru": 5,  "turSayisi": 20, "kisaOyunTurSayisi": 14, "saatAdimiDakika": 6, "sonBolumTurSayisi": 5, "siraEki": [0, 120, 240, 360, 480], "ikinciSansHakki": 1, "kararSuresiSn": 25 },
+    "6": {"zamTuru": 4,  "turSayisi": 18, "kisaOyunTurSayisi": 12, "saatAdimiDakika": 6, "sonBolumTurSayisi": 5, "siraEki": [0, 110, 220, 330, 440, 550], "ikinciSansHakki": 1, "kararSuresiSn": 20 }
   },
   "ikinciSansPara": 400,
   "piyonlar": [
