@@ -1,11 +1,13 @@
 // Yasak Kelime ile Ben Kimim "Hızlı Anlat" için ortak, süreli anlatma motoru.
 // Kişi sayısını bilmez: çizelgedeki satırı oynatır { anlatan, tahminciler, gozculer }.
 import * as sahne from '../cekirdek/sahne.js';
+import { azalt } from '../cekirdek/efekt.js';
 import {
   bekleyisKart, bekleyisSahne, damga, dizi, dugme, enCoklar, etkinler, girsin, hamleDugme, hazirDugme, hazirKoy, hazirSil,
   hazirTamam, hepsiHazir, imzala, kalabalik, kopya, kucukSayac, kucukSayacDur, kucukSayacYeri, oge, olayEkle, orta, puanSatiri,
-  gecenSaat, macDurdu, rekorBak, rekorYaz, resim, seritKoy, seritYeri, tazele, tekKalan, TITRE
+  gecenSaat, macDurdu, norm, rekorBak, rekorYaz, resim, seritKoy, seritYeri, tazele, tekKalan, temizMetin, TITRE
 } from './ortak-anlatma.js';
+import { botMu, yasakSoz, yaziBolumu, yaziliMi } from './anlatma-yazili.js';
 
 const AYAR = {
   sayimMs: 3500, payMs: 700, kartErkenMs: 500, pas: 3, deste: 40, erkenKart: 2, ciftDokunmaMs: 250,
@@ -13,7 +15,7 @@ const AYAR = {
 };
 
 // s: { yasakli, nasil, deste(d, ctx, adet) -> [{id, hedef, yasaklar, mod}], kullan(d, ctx, kart),
-//      unvan(d, ctx, puan), rekorAnahtari(d), bilgi(d) }
+//      unvan(d, ctx, puan), rekorAnahtari(d), bilgi(d), studyo (yalnız görünüm: deste, kum saati, sahnedeki karakter) }
 // Puan kipi (d.kip): 'ortak' (2 kişi), 'bireysel' ya da 'takim'.
 export function anlatmaMotoru(s) {
   const V = ['dogru', 'pas', ...(s.yasakli ? ['yasak'] : [])];
@@ -47,7 +49,7 @@ export function anlatmaMotoru(s) {
 
   function turAc(d, ctx) {
     ondekileriYak(d);
-    Object.assign(d, { asama: 'TUR_HAZIR', asamaAn: ctx.simdi, deste: [], oynanan: [], yarimKart: null, kartAcik: false });
+    Object.assign(d, { asama: 'TUR_HAZIR', asamaAn: ctx.simdi, deste: [], oynanan: [], yarimKart: null, kartAcik: false, yazi: [] });
     hazirSil(d);
     olayEkle(d, 'turHazir', {});
   }
@@ -77,6 +79,7 @@ export function anlatmaMotoru(s) {
 
   function kartAl(d, ctx) {
     const k = d.deste[d.kartNo];
+    d.yazi = [];
     if (k) { d.gorulen.push(k.id); s.kullan(d, ctx, k); }
   }
 
@@ -216,6 +219,23 @@ export function anlatmaMotoru(s) {
     return d;
   }
 
+  // Yazılı ipucu ve tahmin (karşıda bot varken). Birebir doğru tahmin kartı kendiliğinden kapatır.
+  function yaziHamlesi(d, o, h, ctx) {
+    const r = satir(d);
+    const k = d.deste[d.kartNo];
+    const ipucu = h.tip === 'yaziIpucu';
+    const metin = temizMetin(h.metin, ipucu ? 2 : 1, ipucu ? 60 : 40);
+    if (d.asama !== 'TUR' || !k || !metin || h.turNo !== d.turNo || h.kartNo !== d.kartNo || (ipucu ? o !== r.anlatan : !r.tahminciler.includes(o))) return null;
+    if (ctx.simdi < d.baslangic || ctx.simdi > d.bitis + AYAR.payMs || (ipucu ? yasakSoz(metin, k.hedef, k.yasaklar || []) : !norm(metin))) return null;
+    if (!ipucu && norm(metin) === norm(k.hedef)) {
+      kartGec(d, ctx, 'dogru', { bilen: d.kimBildi ? o : null });
+      if (!d.deste[d.kartNo]) inceleme(d, ctx);
+      return d;
+    }
+    d.yazi = [...(d.yazi || []), { o, tur: ipucu ? 'ipucu' : 'tahmin', metin }].slice(-14);
+    return d;
+  }
+
   // Gözcünün düğmesi: geçerli kartı ya da az önce kapanan bir önceki kartı yakar.
   function yasakBas(d, o, h, ctx) {
     if (!s.yasakli || d.asama !== 'TUR' || !satir(d).gozculer.includes(o) || h.turNo !== d.turNo || !Number.isInteger(h.kartNo)) return null;
@@ -276,6 +296,7 @@ export function anlatmaMotoru(s) {
       return d;
     }
     if (h.tip === 'kartSonuc') return kartHamlesi(d, o, h, ctx);
+    if (h.tip === 'yaziIpucu' || h.tip === 'yaziTahmin') return yaziHamlesi(d, o, h, ctx);
     if (h.tip === 'yasakBas') return yasakBas(d, o, h, ctx);
     return d.asama === 'INCELEME' ? incelemeHamlesi(d, o, h) : null;
   }
@@ -352,6 +373,7 @@ export function anlatmaMotoru(s) {
       g.pasKaldi = d.pasKaldi;
       g.puan = turPuani(d.oynanan);
       g.sonuclar = d.oynanan.map((k) => k.sonuc);
+      g.yazi = d.yazi || [];
       // Kartı anlatan (sonraki ikisiyle) ve gözcü (yalnız geçerliyi) görür; tahminciye izi bile gitmez.
       if (rol !== 'tahmin' && d.kartAcik) {
         g.kartlar = d.deste.slice(d.kartNo, d.kartNo + (rol === 'anlat' ? 3 : 1))
@@ -393,7 +415,39 @@ export function anlatmaMotoru(s) {
       oge('b', '', p[i]), oge('small', '', t.map((o) => (o === api.ben ? 'Sen' : api.adlar[o])).join(', ')))));
   }
 
+  // ---- stüdyo görünümü (s.studyo): yalnız çizim, kural ve görünüm bilgisi değişmez
+  function kumSaati() {
+    const x = oge('div', 'yk-kum');
+    x.setAttribute('aria-hidden', 'true');
+    x.innerHTML = '<svg viewBox="0 0 60 84"><defs><clipPath id="yk-u"><path d="M12 10h36c0 18-6 24-15 31h-6C18 34 12 28 12 10z"/></clipPath><clipPath id="yk-a"><path d="M27 43h6c9 7 15 13 15 31H12c0-18 6-24 15-31z"/></clipPath></defs>'
+      + '<path d="M12 10h36c0 18-6 24-14 32 8 8 14 14 14 32H12c0-18 6-24 14-32C18 34 12 28 12 10z" fill="#e8f6ff" fill-opacity=".16"/><g clip-path="url(#yk-u)"><path class="yk-ust" d="M8 14h44v28H8z" fill="#ffcf5c"/></g><g clip-path="url(#yk-a)"><path class="yk-alt" d="M8 74V58q22-22 44 0v16z" fill="#ffb93a"/></g>'
+      + '<path class="yk-akan" d="M30 40v33" stroke="#ffcf5c" stroke-width="2" stroke-dasharray="3 3"/><path d="M12 10h36c0 18-6 24-14 32 8 8 14 14 14 32H12c0-18 6-24 14-32C18 34 12 28 12 10z" fill="none" stroke="#dff1ff" stroke-width="2" stroke-opacity=".85"/><path d="M17 15c0 11 3 16 7 20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>'
+      + '<path d="M6 4h48v7H6zM6 73h48v7H6z" fill="#c98a3a"/><path d="M6 4h48v2.500H6zM6 73h48v2.500H6z" fill="#ffe0a0"/></svg>';
+    return x;
+  }
+  const kisiResmi = (o, ek = '') => resim(`karakter-${o % 8 + 1}${ek}`, 'yk-kisi');
+  // Karakter kürsüde, ışığın altında. ses: ağzından yayılan dalgalar.
+  const kursu = (o, api, yazi, ses) => oge('div', `yk-kursu ${ses ? 'yk-konusur' : ''}`, oge('div', 'yk-huzme'), kisiResmi(o), ses ? oge('div', 'yk-ses', oge('i', ''), oge('i', ''), oge('i', '')) : null,
+    oge('div', 'yk-masa', oge('b', '', o === api.ben ? 'Sen' : api.adlar[o]), yazi ? oge('small', '', yazi) : null));
+
+  // Kapanan kart destenin üstünden savrulur; oyun beklemez.
+  function kartUcur(kart, sonuc) {
+    if (!s.studyo || !kart || azalt() || !kart.isConnected) return;
+    const r = kart.getBoundingClientRect();
+    const kap = oge('div', `oyun-yasak-kelime yk-ucan yk-${sonuc}`, kart.cloneNode(true), oge('div', 'yk-kase', { dogru: 'BİLDİ', pas: 'PAS', yasak: 'YASAK' }[sonuc]));
+    Object.assign(kap.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    kap.setAttribute('aria-hidden', 'true');
+    document.body.append(kap);
+    const son = { dogru: 'translate(105%,-46%) rotate(24deg)', pas: 'translate(-112%,8%) rotate(-16deg)', yasak: 'translate(0,120%) rotate(9deg) scale(.9)' }[sonuc];
+    kap.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.35 }, { transform: son, opacity: 0.2 }], { duration: 520, easing: 'cubic-bezier(.5,0,.7,1)', fill: 'forwards' });
+    setTimeout(() => kap.remove(), 520);
+  }
+
   function ust(g, puan) {
+    if (s.studyo) {
+      return oge('div', 'oy-ust yk-tabela', oge('div', 'oy-kutu', oge('small', '', 'Tur'), `${g.turNo + 1}/${g.toplamTur}`), oge('div', 'yk-orta', kumSaati(), oge('div', 'oy-sayac sayac')),
+        oge('div', 'oy-kutu', oge('small', '', 'Bu tur'), oge('span', 'oy-tur-puan', puan)));
+    }
     return oge('div', 'oy-ust', oge('div', 'oy-kutu', oge('small', '', 'Tur'), `${g.turNo + 1}/${g.toplamTur}`),
       oge('div', 'oy-sayac sayac'), oge('div', 'oy-kutu', oge('small', '', 'Bu tur'), oge('span', 'oy-tur-puan', puan)));
   }
@@ -403,6 +457,7 @@ export function anlatmaMotoru(s) {
     if (an - sonDokunus < AYAR.ciftDokunmaMs) return;
     sonDokunus = an;
     const kartNo = g.kartNo + kay;
+    if (sonCizim) kartUcur(sonCizim.kok.querySelector('.oy-anlat'), sonuc);
     if (api.ben !== 0) {
       const e = onde || { puan: 0, pas: 0 };
       onde = {
@@ -418,6 +473,11 @@ export function anlatmaMotoru(s) {
   }
 
   function kartYuzu(k) {
+    if (s.studyo) {
+      const kart = k ? oge('div', 'oy-kart oy-anlat', oge('div', 'yk-bas', oge('small', '', 'ANLAT'), oge('div', 'oy-hedef', k.hedef)), oge('div', 'yk-liste', oge('small', '', 'SÖYLEMEK YASAK'), ...k.yasaklar.map((y) => oge('span', '', y))))
+        : oge('div', 'oy-kart oy-anlat yk-sirt', oge('div', 'oy-hedef', '?'), oge('div', 'oy-not', 'Kart geliyor…'));
+      return oge('div', 'yk-deste', kart);
+    }
     if (!k) return oge('div', 'oy-kart oy-anlat', oge('div', 'oy-hedef', 'Kart geliyor…'));
     return oge('div', 'oy-kart oy-anlat', oge('div', 'oy-hedef', k.hedef), k.mod ? oge('div', 'oy-not', k.mod) : null,
       k.yasaklar.length ? oge('div', 'oy-yasaklar', ...k.yasaklar.map((y) => oge('span', '', y))) : null);
@@ -431,11 +491,19 @@ export function anlatmaMotoru(s) {
     if (g.rol === 'anlat') {
       const d = (yazi, sinif, sonuc, kapali, bilen) => dugme(yazi, `oy-serbest ${sinif}`, () => bas(g, api, kay, sonuc, bilen), !k || kapali);
       const pasD = d(`Pas (${pas})`, '', 'pas', pas < 1);
-      if (g.kimBildi) {
-        kap.append(kartYuzu(k), oge('div', 'oy-baslik oy-alta', 'Kim bildi?'),
+      const yazili = yaziliMi(g, api.adlar);
+      kap.append(kartYuzu(k));
+      if (yazili) {
+        kap.classList.add('ay-yazili');
+        kap.append(...yaziBolumu(g, api, k, g.kartNo + kay, (el) => { girsin(el, 'kucuk'); api.titret(TITRE.yasak); }));
+      }
+      // Dinleyenlerin hepsi botsa doğruyu ve yasağı oyun kendisi denetler.
+      if (yazili && g.tahminciler.every((o) => botMu(api.adlar[o]))) kap.append(pasD);
+      else if (g.kimBildi) {
+        kap.append( oge('div', 'oy-baslik oy-alta', 'Kim bildi?'),
           oge('div', 'oy-adlar', ...g.tahminciler.map((o) => d(api.adlar[o], 'oy-ad-dugme', 'dogru', false, o)), pasD));
       } else {
-        kap.append(kartYuzu(k), oge('div', 'oy-anlat-dugme', d('Doğru ✔', 'oy-dogru-dugme', 'dogru'),
+        kap.append(oge('div', 'oy-anlat-dugme', d('Doğru ✔', 'oy-dogru-dugme', 'dogru'),
           oge('div', 'oy-ikili', pasD, s.yasakli ? d('Yasak ✖', 'dugme-tehlike', 'yasak') : null)));
       }
     } else if (g.rol === 'gozcu') {
@@ -452,6 +520,15 @@ export function anlatmaMotoru(s) {
           api.titret(TITRE.dokun);
           api.hamle({ tip: 'yasakBas', turNo: g.turNo, kartNo: g.kartNo - (onceki ? 1 : 0) }, { kilitleme: false });
         }, !k));
+    } else if (botMu(api.adlar[g.anlatan])) {
+      // Bot konuşamaz: ipuçları yazılı gelir, tahmin de yazılır.
+      kap.classList.add('ay-yazili');
+      kap.append(s.studyo ? kursu(g.anlatan, api, 'anlatıyor', true) : '', oge('div', 'oy-baslik oy-iri', `Kart ${g.kartNo + 1}`), ...yaziBolumu(g, api, null, g.kartNo),
+        oge('div', 'oy-izler', ...g.sonuclar.map((x) => oge('span', `oy-iz oy-${x}`, SIMGE[x]))), oge('div', 'oy-not', `Kalan pas: ${g.pasKaldi}`), skor(g, api));
+    } else if (s.studyo) {
+      kap.append(kursu(g.anlatan, api, 'anlatıyor', true), oge('div', 'yk-kulak', oge('div', 'oy-baslik oy-iri', 'Tahminini yüksek sesle söyle!'), oge('div', 'oy-not', `Kart ${g.kartNo + 1}`)),
+        oge('div', 'yk-panel', oge('div', 'oy-izler', ...g.sonuclar.map((x) => oge('span', `oy-iz oy-${x}`, SIMGE[x])), g.sonuclar.length ? null : oge('span', 'oy-not', 'Bilinen kartlar burada yanar')),
+          oge('div', 'yk-paslar', 'Pas', ...dizi(AYAR.pas, (i) => oge('i', i < g.pasKaldi ? 'dolu' : '')))), skor(g, api));
     } else {
       kap.append(oge('div', 'oy-kart oy-kapali', oge('div', 'oy-dev', '👂'), oge('div', 'oy-baslik oy-iri', 'Tahminini yüksek sesle söyle!'),
         oge('div', 'oy-not', `${api.adlar[g.anlatan]} ${g.bilgi && g.bilgi.taklit ? 'taklit ediyor' : 'anlatıyor'} · Kart ${g.kartNo + 1}`)),
@@ -465,6 +542,7 @@ export function anlatmaMotoru(s) {
   function saatKur(kap, g, api) {
     clearInterval(saat);
     const sayac = kap.querySelector('.oy-sayac');
+    const kum = kap.querySelector('.yk-kum');
     const kalanSayim = g.sayimMs - (performance.now() - api.alindi);
     if (kalanSayim > 0 && sayimTur !== g.turNo) {
       sayimTur = g.turNo;
@@ -479,6 +557,7 @@ export function anlatmaMotoru(s) {
       const gecen = saatOku();
       const sayim = g.sayimMs - gecen;
       if (sayim > 0) { sayac.textContent = macDurdu(api) ? '⏸' : String(Math.round(g.sureMs / 1000)); return; }
+      if (kum) { kum.classList.toggle('akiyor', !macDurdu(api)); kum.style.setProperty('--k', String(Math.max(0, Math.min(1, (g.kalanMs - gecen) / g.sureMs)))); }
       if (!basladi) { basladi = true; api.efekt.sayac(sayac, g.kalanMs - gecen, performance.now(), () => macDurdu(api)); }
       const kalan = g.kalanMs - gecen;
       const sn = Math.ceil(kalan / 1000);
@@ -565,13 +644,14 @@ export function anlatmaMotoru(s) {
     const [im, bas1, not] = g.rol === 'anlat'
       ? [taklit ? '🤸' : '🗣️', taklit ? 'Sen taklit ediyorsun!' : 'Sen anlatıyorsun!', taklit ? 'Ses çıkarmak ve konuşmak yasak.'
         : s.yasakli ? `Kelimeyi, yasakları ve köklerini söyleme.${g.gozculer.length ? '' : ' Kaçırırsan "Yasak" düğmesine bas.'}` : 'Kelimeyi, kökünü ve parçalarını söyleme.']
+      : botMu(ad) && g.rol === 'tahmin' ? ['👂', 'Bot anlatacak, sen bileceksin', 'İpuçları ekrana yazılır. Aklına geleni yaz.']
       : g.rol === 'gozcu' ? ['👀', 'Sen gözcüsün!', 'Yasak kelimeyi duyunca "YASAK!" düğmesine bas.']
         : ['👂', cok(g) ? 'Sen tahmin ediyorsun!' : `${ad} ${fiil}, sen bileceksin`, 'Aklına geleni yüksek sesle söyle.'];
     kap.append(skor(g, api),
       oge('div', 'oy-not', `${g.uzatma ? 'Uzatma! ' : ''}Tur ${g.turNo + 1}/${g.toplamTur}${g.bilgi && g.bilgi.mod ? ` · ${g.bilgi.mod}` : ''}`),
-      oge('div', 'oy-dev', im), oge('div', 'oy-baslik oy-iri', bas1),
+      s.studyo ? kursu(g.anlatan, api, g.rol === 'anlat' ? 'bu tur sen anlatıyorsun' : fiil) : oge('div', 'oy-dev', im), oge('div', 'oy-baslik oy-iri', bas1),
       cok(g) ? oge('div', 'oy-baslik', `${ad} ${fiil} → ${g.tahminciler.length > 2 ? 'herkes bilecek' : `${adlar(g.tahminciler, api)} bilecek`}`) : '',
-      oge('div', 'oy-not', not), g.rol !== 'tahmin' ? oge('div', 'oy-not', 'Yan yanaysanız ekranını sakla 🙈') : '');
+      oge('div', 'oy-not', g.rol === 'anlat' && yaziliMi(g, api.adlar) ? 'Bot sesini duyamaz: ipuçlarını yaz, o da yazarak tahmin etsin.' : not), g.rol !== 'tahmin' ? oge('div', 'oy-not', 'Yan yanaysanız ekranını sakla 🙈') : '');
     if (g.turNo === 0) {
       kap.append(s.nasil ? oge('div', 'oy-not', s.nasil) : '', oge('div', 'oy-uyari', taklit ? '📹 Uzaktaysanız önce görüntülü arayın.'
         : cok(g) ? '📞 Uzaktaysanız önce grup araması başlatın. Oyun ses iletmez.' : '📞 Uzaktaysanız önce birbirinizi arayın. Oyun ses iletmez.'));
@@ -583,6 +663,8 @@ export function anlatmaMotoru(s) {
   const CIZ = { TUR_HAZIR: hazirCiz, TUR: turCiz, INCELEME: incelemeCiz, BEKLEYIS: bekleyisCiz, SONUC: sonucCiz };
 
   function ciz(kok, g, api) {
+    const once = sonCizim && sonCizim.g;
+    if (once && g.rol === 'gozcu' && g.asama === 'TUR' && once.asama === 'TUR' && once.turNo === g.turNo && g.kartNo > once.kartNo) kartUcur(kok.querySelector('.oy-anlat'), g.sonuclar[g.sonuclar.length - 1]);
     sonCizim = { kok, g, api };
     if (onde && (g.asama !== 'TUR' || onde.turNo !== g.turNo || g.kartNo >= onde.kartNo || performance.now() - onde.an > 3000)) onde = null;
     tazele(kok, imzala(g, api, onde && [onde.kartNo, onde.puan, onde.pas]), (kap) => CIZ[g.asama](kap, g, api));

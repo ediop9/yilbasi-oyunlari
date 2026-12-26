@@ -140,7 +140,9 @@ function harfSahnesi(g, api, canli) {
     };
     don();
   }
-  return { el: e('div', { sinif: 'hf-sahne orta' }, e('p', { sinif: 'rozet hf-tur', metin: `Tur ${g.turNo + 1} / ${g.toplam}` }), harf, e('p', { sinif: 'soluk', metin: 'Parmaklar klavyeye… harf geliyor!' })) };
+  // Rüzgâr taşları savurur; istakadakiler tek tek yerine dizilir. Yalnız süs, harfi ele vermez.
+  const taslar = (yazi, sinif) => e('div', { sinif, 'aria-hidden': 'true' }, [...yazi].map(h => e('span', { sinif: 'hf-tas', metin: h })));
+  return { el: e('div', { sinif: 'hf-sahne orta' }, taslar('KASYBTDEPGHM', 'hf-ucar'), e('p', { sinif: 'rozet hf-tur', metin: `Tur ${g.turNo + 1} / ${g.toplam}` }), harf, e('p', { sinif: 'soluk', metin: 'Parmaklar klavyeye… harf geliyor!' }), taslar('FIRTINA', 'hf-raf')) };
 }
 
 function yazSahnesi(g, api) {
@@ -174,7 +176,7 @@ function yazSahnesi(g, api) {
     bitti.disabled = dolu < KUTU;
     if (dolu !== sonDolu && S.api.anlik({ t: 'd', s: dolu })) sonDolu = dolu;
   }
-  const form = e('div', { sinif: 'hf-form' }, kutular.map((b, i) => e('div', { sinif: 'hf-satir' + (i === g.altin ? ' hf-altin' : '') },
+  const form = e('div', { sinif: 'hf-form' }, kutular.map((b, i) => e('div', { sinif: 'hf-satir' + (i === g.altin ? ' hf-altin' : ''), 'data-h': g.harf },
     e('label', { for: `hf-${i}`, metin: katAdi(g, i) + (i === g.altin ? '  ⭐ iki kat' : '') }), b)), uyari);
   const alt = e('div', { sinif: 'us-alt' }, bitti);
   const bekle = e('p', { sinif: 'soluk orta' });
@@ -308,7 +310,7 @@ function sonucSahnesi(g, api, canli) {
 export default {
   id: 'harf-firtinasi', ad: 'Harf Fırtınası', emoji: '🌪️', ozet: 'Tek harf, beş kategori, az zaman.',
   nasil: 'Herkes aynı harfle başlayan beş cevabı aynı anda yazar. İlk bitiren düğmeye basar, diğerlerine 15 saniye kalır. Farklı cevap 10, aynı cevap 5, yalnız senin bulabildiğin cevap 15 puandır. Şüpheli cevaba itiraz edebilirsiniz.',
-  uzaktan: 'tam', veri: './veri/icerik-d.json', enAz: 2, enCok: 6,
+  uzaktan: 'tam', sahne: 'sakin', veri: './veri/icerik-d.json', enAz: 2, enCok: 6,
   ayarlar: [{ id: 'tur', ad: 'Tur sayısı', varsayilan: 0, secenekler: [{ deger: 0, ad: 'Otomatik' }, { deger: 3, ad: '3' }, { deger: 5, ad: '5' }] }],
 
   yeniMac(ayarlar, ctx) {

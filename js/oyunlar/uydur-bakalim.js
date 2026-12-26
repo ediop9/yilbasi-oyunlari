@@ -266,7 +266,10 @@ function yazSahnesi(g, api) {
     dugme('Mühürle', gonder, 'dugme-ana genis'));
   const muhurMetni = e('p', { sinif: 'ub-yalanim' }), bekle = e('p', { sinif: 'soluk orta' });
   const zarf = e('div', { sinif: 'ub-zarf' }, e('div', { sinif: 'ub-muhur', 'aria-hidden': 'true', metin: '🤫' }), muhurMetni);
+  // Panoya iğnelenmiş fotoğraflar: zarfını veren kişinin üstüne zarf konur.
   const masa = e('div', { sinif: 'ub-masa', 'aria-hidden': 'true' });
+  const fotolar = g.aktif.map((_, i) => e('div', { sinif: 'ub-foto' }, e('img', { src: `./gorsel/karakter-${i % 8 + 1}.svg`, alt: '' }), e('span', { metin: kisiAdi(api, i) }), e('b', { metin: '🤫' })));
+  masa.append(...fotolar);
   const sahneEl = e('div', { sinif: 'ub-sahne' }, soruKarti(g), form, zarf, bekle, masa);
   klavyeIzle(S, sahneEl);
   return {
@@ -277,7 +280,7 @@ function yazSahnesi(g, api) {
       bekle.hidden = !y.gonderdim && y.asama !== 'topla';
       muhurMetni.textContent = !y.yalanim && !y.bildim ? 'Bu soruda yalanın yok.' : y.bildim ? 'Doğruyu zaten yazdın! +2 cebinde, kimseye belli etme.' : `“${y.yalanim}”`;
       bekle.textContent = y.asama === 'topla' ? 'Zarflar toplanıyor…' : bekleyenYazi(y, a);
-      masa.replaceChildren(...y.aktif.flatMap((x, i) => (x && i !== a.ben && y.tamam[i] ? [e('span', { sinif: 'ub-kapali', metin: '✉️' })] : [])));
+      fotolar.forEach((f, i) => { f.hidden = !y.aktif[i]; f.classList.toggle('ub-verdi', !!y.tamam[i]); });
       if (y.asama === 'yaz') saatKur(y, a); else if (S.saat) S.saat.hidden = true;
     },
   };
@@ -367,7 +370,7 @@ function sonucSahnesi(g, api, canli) {
 export default {
   id: 'uydur-bakalim', ad: 'Uydur Bakalım', emoji: '🤥', ozet: 'Tuhaf soruya yalan uydur, gerçeği bul.',
   nasil: 'Herkese aynı tuhaf soru gelir ve herkes inandırıcı bir yalan uydurur. Sonra gerçek cevap, uydurmalarla karışık açılır. Doğruyu bulan ve yalanına birini inandıran puan alır. Son soruda puanlar ikiye katlanır.',
-  uzaktan: 'tam', veri: './veri/icerik-d.json', enAz: 2, enCok: 6,
+  uzaktan: 'tam', sahne: 'sakin', veri: './veri/icerik-d.json', enAz: 2, enCok: 6,
   ayarlar: [{ id: 'soru', ad: 'Soru sayısı', varsayilan: 0, secenekler: [{ deger: 0, ad: 'Otomatik' }, { deger: 5, ad: '5' }, { deger: 8, ad: '8' }, { deger: 12, ad: '12' }] }],
 
   yeniMac(ayarlar, ctx) {

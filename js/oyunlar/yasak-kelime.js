@@ -4,6 +4,7 @@ import { anlatmaMotoru } from './anlatma-motoru.js';
 
 const motor = anlatmaMotoru({
   yasakli: true,
+  studyo: true, // yarışma stüdyosu görünümü (css/oyunlar/yasak-kelime.css)
   deste(d, ctx, adet) {
     const { kartlar } = ctx.veri.yasakKelime;
     const bul = new Map(kartlar.map((k) => [k.id, k]));
@@ -43,6 +44,7 @@ export default {
   ozet: 'Yasak kelimeleri söylemeden anlat; süre dolmadan bilsinler.',
   nasil: 'Ekrandaki kelimeyi, altındaki yasak kelimeleri ve köklerini söylemeden anlat; sıradaki tahminciler yüksek sesle bilsin. Bilinen kart +1, ağızdan kaçan yasak kelime −1, tur başına 3 pas var. Üç ve daha çok kişiyseniz oynamayanlar gözcüdür: yasak kelimeyi duyunca “YASAK!” düğmesine basar; iki kişiyseniz kartlara tur sonunda birlikte bakarsınız. Uzaktayken sesli arama şarttır.',
   uzaktan: 'arama',
+  sahne: 'sakin', // stüdyo kendi arka planını çizer; kar boşa çalışmasın
   enAz: 2,
   enCok: 6,
   veri: './veri/icerik-a.json',

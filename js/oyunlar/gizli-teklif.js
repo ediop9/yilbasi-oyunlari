@@ -103,7 +103,41 @@ function kuponYazi(k, isteyen, ctx) {
 let yerel = {}, saatler = [];
 const sonra = (ms, is) => saatler.push(setTimeout(is, ms));
 
-const kart = (sayi, sinif = '') => e('div', { sinif: `gt-kart ${sinif}` }, e('b', { metin: sayi }), e('span', { 'aria-hidden': 'true', metin: '❄' }));
+// Kart değeri arttıkça çerçevesi bronzdan gümüşe, altına döner.
+const deger = sayi => `gt-d${sayi > 6 ? 3 : sayi > 3 ? 2 : 1}`;
+const kart = (sayi, sinif = '') => e('div', { sinif: `gt-kart ${deger(sayi)} ${sinif}` }, e('b', { metin: sayi }), e('span', { 'aria-hidden': 'true', metin: sayi }));
+
+// ---- Zarf, mühür, tokmak: yalnız süs, hamleyi bekletmez ----
+const ACILIS_BEKLEME = 620;                        // zarflar titrer, sonra hepsi aynı anda açılır
+const azHareket = () => document.documentElement.classList.contains('hareket-az');
+const cizim = (ad, sinif) => e('img', { sinif, src: `./gorsel/${ad}.svg`, alt: '', draggable: 'false' });
+function suslu(kap, ad, sinif, kareler, secenek) {
+  if (!kap || azHareket()) return null;
+  const r = cizim(ad, sinif);
+  kap.append(r);
+  const a = r.animate(kareler, { fill: 'both', ...secenek });
+  a.finished.then(() => r.remove(), () => {});
+  return a;
+}
+const muhurle = yuva => {
+  suslu(yuva, 'muhur', 'gt-muhur-buyuk', [{ opacity: 0, transform: 'scale(3.4) rotate(-40deg)' }, { opacity: 1, transform: 'scale(.86) rotate(6deg)', offset: .5, easing: 'ease-out' },
+    { opacity: 1, transform: 'scale(1)', offset: .8 }, { opacity: 0, transform: 'scale(.7)' }], { duration: 620, easing: 'cubic-bezier(.6, 0, .9, .5)' });
+  if (!azHareket()) yuva.animate([{ transform: 'none' }, { transform: 'scale(.9)' }, { transform: 'none' }], { duration: 220, delay: 290 });
+};
+// Kapalı zarflar kartların üstünde gerilimle titrer.
+function zarflarTitrer(kartlar) {
+  if (azHareket()) return 0;
+  kartlar.forEach((k, i) => suslu(k, 'zarf', 'gt-zarf', Array.from({ length: 11 }, (_, n) => ({ transform: `translate(${n % 2 ? 1.6 : -1.6}px, ${n % 3 - 1}px) rotate(${(n % 2 ? 1 : -1) * n * .22}deg) scale(${1 + n * .008})` })), { duration: ACILIS_BEKLEME + 40, delay: i % 2 * 12 }));
+  return ACILIS_BEKLEME;
+}
+// Ödül, kürsüden kazananın yerine uçar.
+function odulUcur(kok, hedef) {
+  const kaynak = kok.querySelector('.gt-odul') ?? kok, [x0, y0] = orta(kaynak), [x1, y1] = orta(hedef);
+  suslu(document.body, 'odul-sandik', 'gt-ucan', [{ opacity: 0, transform: `translate(${x0 - 60}px, ${y0 - 58}px) scale(.5)` }, { opacity: 1, transform: `translate(${x0 - 60}px, ${y0 - 78}px) scale(1.15)`, offset: .35, easing: 'cubic-bezier(.6, 0, .8, .4)' },
+    { opacity: 1, transform: `translate(${x1 - 60}px, ${y1 - 58}px) scale(.42) rotate(8deg)`, offset: .92 }, { opacity: 0, transform: `translate(${x1 - 60}px, ${y1 - 58}px) scale(.2)` }], { duration: 880 });
+}
+const tokmakVur = kok => suslu(kok.querySelector('.gt-odul') ?? kok.querySelector('.gt-sonuc'), 'tokmak', 'gt-tokmak', [{ opacity: 0, transform: 'rotate(58deg)' }, { opacity: 1, transform: 'rotate(64deg)', offset: .3, easing: 'cubic-bezier(.7, 0, 1, .6)' },
+  { opacity: 1, transform: 'rotate(-6deg)', offset: .52 }, { opacity: 1, transform: 'rotate(10deg)', offset: .64 }, { opacity: 1, transform: 'rotate(-4deg)', offset: .74 }, { opacity: 0, transform: 'rotate(0)' }], { duration: 760 });
 const bilet = (k, ek) => e('div', { sinif: 'bilet' }, e('span', { sinif: 'bilet-simge', 'aria-hidden': 'true', metin: k.emoji }), e('p', { metin: k.metin }), ek ? e('small', { metin: ek }) : null);
 const yerBul = (kok, i) => kok.querySelector(`[data-koltuk="${i}"]`);
 
@@ -160,8 +194,8 @@ function el(g, api) {
   const kutu = e('div', { sinif: 'gt-alt' });
   const kur = () => {
     kutu.replaceChildren(
-      e('div', { sinif: 'gt-el' }, g.eller[api.ben].map(k => e('button', { type: 'button', sinif: 'gt-kart' + (yerel.secili === k ? ' secili' : ''), 'aria-pressed': String(yerel.secili === k), 'aria-label': `Kart ${k}`,
-        tikla: () => { yerel.secili = k; api.anlik({ t: 'dusun' }); kur(); } }, e('b', { metin: k }), e('span', { 'aria-hidden': 'true', metin: '❄' })))),
+      e('div', { sinif: 'gt-el' }, g.eller[api.ben].map(k => e('button', { type: 'button', sinif: `gt-kart ${deger(k)}${yerel.secili === k ? ' secili' : ''}`, 'aria-pressed': String(yerel.secili === k), 'aria-label': `Kart ${k}`,
+        tikla: () => { yerel.secili = k; api.anlik({ t: 'dusun' }); kur(); } }, e('b', { metin: k }), e('span', { 'aria-hidden': 'true', metin: k })))),
       dugme(yerel.secili === null ? 'Bir kart seç' : `Kilitle: ${yerel.secili}`, () => api.hamle({ tip: 'kilitle', kart: yerel.secili }), 'dugme-ana genis', { disabled: yerel.secili === null }));
   };
   kur();
@@ -306,11 +340,16 @@ export default {
       if (o.ad === 'odul') kok.querySelector('.gt-kutu:last-child')?.classList.add('indi');
       else if (o.ad === 'kilit' && !g.son) {
         const yuva = yerBul(kok, o.oyuncu)?.querySelector('.gt-kart');
-        if (yuva) o.oyuncu === ben ? sahne.kartKilitle(yuva) : sahne.kartDustu(yuva, { titresim: false });
+        if (yuva && o.oyuncu === ben) { muhurle(yuva); api.titret([20, 230, 45]); } else if (yuva) sahne.kartDustu(yuva, { titresim: false });
       } else if (o.ad === 'acilis' && g.son) {
-        sahne.kartlariAc(koltuklar, { kartlar: [...koltuklar.querySelectorAll('.gt-kart:not(.bos)')] });
-        const alan = o.kazanan === null ? koltuklar : yerBul(kok, o.kazanan);
-        sonra(560, () => {
+        const kartlar = [...koltuklar.querySelectorAll('.gt-kart:not(.bos)')], bekle = zarflarTitrer(kartlar);
+        const alan = o.kazanan === null ? koltuklar : yerBul(kok, o.kazanan), puani = o.kazanan === null ? null : alan.querySelector('.gt-puan');
+        kok.classList.add('gt-aciliyor');
+        if (puani) puani.textContent = g.puan[o.kazanan] - o.toplam;       // yeni puan ancak tokmakla yazılır
+        api.titret([12, 60, 12, 60, 12, 60, 12]);
+        sonra(bekle, () => { sahne.kartlariAc(koltuklar, { kartlar }); tokmakVur(kok); if (puani) odulUcur(kok, alan); });
+        sonra(bekle + 560, () => {
+          if (puani) puani.textContent = g.puan[o.kazanan];
           if (o.kazanan === null) { sahne.damga(alan, { metin: 'Eşit!', ton: 'sari' }); return; }
           const yazi = alan.querySelector('.gt-puan'), [x, y] = orta(yazi);
           sahne.puan(yazi, { metin: `+${o.toplam}`, titresim: false });
@@ -326,7 +365,7 @@ export default {
 
   anlik(kok, oyuncu, olay, api) {
     const y = yerBul(kok, oyuncu);
-    if (olay.t === 'dusun' && y) sahne.rakipHareketi(y, { tur: 'dusunuyor', ad: api.adlar[oyuncu], titresim: false });
+    if (olay.t === 'dusun' && y && !kok.classList.contains('gt-aciliyor')) sahne.rakipHareketi(y, { tur: 'dusunuyor', ad: api.adlar[oyuncu], titresim: false });
   },
   kapat() { saatler.forEach(clearTimeout); saatler = []; yerel = {}; },
 };

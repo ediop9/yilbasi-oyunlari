@@ -1,9 +1,10 @@
 // Beni Ne Kadar Tanıyorsun?: sırayla biri konu olur, ötekiler onun cevabını tahmin eder. Tek motor, 2-6 kişi.
 import * as sahne from '../cekirdek/sahne.js';
+import { azalt } from '../cekirdek/efekt.js';
 import {
   anlik, balonDur, balonGoster, beklenen, bekleyenler, bekleyisKart, bekleyisSahne, damga, dizi, dugme, durtDugme, durtuldu, enCoklar, etkinler, girsin, hamleDugme, havuzdan,
   hazirDugme, hazirKoy, hazirSil, hazirTamam, imzala, kalabalik, kopya, kucukSayac, kucukSayacDur, kucukSayacYeri, kullanildi, oge, olayEkle,
-  pul, seritKoy, seritYeri, tazele, tekKalan, TITRE, unvanBul
+  pul, resim, tazele, tekKalan, TITRE, unvanBul
 } from './ortak-anlatma.js';
 
 const AYAR = {
@@ -243,11 +244,63 @@ let sonDusun = 0;
 
 const soruYaz = (g, api, metin = g.soru.metin, k = g.konu) => (k === null ? metin : metin.split('{ad}').join(api.adlar[k]));
 
+// Oda: oyuncular koltuklarında karşılıklı oturur, önlerinde cevap kartı durur. Kart kapalıyken içeriği bilinmez.
+const HARF = ['A', 'B', 'C', 'D'];
+const acikMi = (g) => g.asama === 'ACILIS' || g.asama === 'FINAL_ACILIS';
+
+function yuzAdi(g, o) {
+  if (g.asama === 'SONUC') return g.bitti.kazananlar.includes(o) ? '-mutlu' : '';
+  if (!acikMi(g) || !g.son) return '';
+  if (g.final) return g.aktif.length < 3 ? (g.son.tepe.length ? '-mutlu' : '-saskin') : g.son.artis[o] ? '-mutlu' : '';
+  if (o === g.konu) return g.son.artis.some((x, i) => x && i !== o) ? '-mutlu' : '-saskin';
+  return g.son.artis[o] ? '-mutlu' : '-saskin';
+}
+
+function cevapKarti(g, api, o) {
+  if (!g.soru || g.asama === 'SONUC' || g.asama === 'FINAL_GIRIS') return null;
+  if (!acikMi(g)) return g.kilit[o] || g.asama === 'BEKLEYIS' ? oge('div', 'bt-kart bt-arka', '?') : oge('div', 'bt-kart bt-bos', oge('i', ''), oge('i', ''), oge('i', ''));
+  const c = g.cevap[o];
+  if (c === null || c === undefined) return oge('div', 'bt-kart', '–');
+  const k = g.final ? oge('div', `bt-kart oy-k${c}`, oge('span', '', api.adlar[c])) : oge('div', `bt-kart bt-h${c}`, oge('b', '', HARF[c]), g.aktif.length < 3 ? oge('span', '', g.soru.sec[c]) : null);
+  if (g.eminim[o]) k.append(oge('em', '', '⭐'));
+  return k;
+}
+
+function odaCiz(g, api) {
+  const iki = g.aktif.length < 3;
+  const sirayla = iki ? [api.ben, 1 - api.ben] : api.adlar.map((_, i) => i);
+  return oge('div', `bt-oda ${iki ? 'bt-iki' : `bt-cok bt-n${g.aktif.length}`}`, ...sirayla.map((o) => {
+    const x = oge('div', `bt-kisi ${!g.final && o === g.konu && g.asama !== 'SONUC' ? 'bt-konu' : ''}`, oge('div', 'bt-koltuk'), resim(`karakter-${o % 8 + 1}${yuzAdi(g, o)}`, 'bt-govde'), cevapKarti(g, api, o),
+      oge('div', 'bt-isim', oge('small', '', o === api.ben ? 'Sen' : api.adlar[o]), oge('b', '', g.puan[o])), oge('i', 'bt-im', ''));
+    x.dataset.o = o;
+    return x;
+  }));
+}
+
+// Bağlantı ve hazır işaretleri ekran yeniden kurulmadan tazelenir.
+function odaTazele(kok, g, api) {
+  for (const x of kok.querySelectorAll('.bt-kisi')) {
+    const o = Number(x.dataset.o);
+    const kopuk = g.aktif[o] && api.bagli[o] === false;
+    x.classList.toggle('bt-cikti', !g.aktif[o]);
+    x.classList.toggle('bt-kopuk', kopuk);
+    x.querySelector('.bt-im').textContent = kopuk ? '⚡' : !g.siraSende && (acikMi(g) || g.asama === 'FINAL_GIRIS') && g.hazir[o] ? '✔' : '';
+  }
+}
+
+// Bütün kartlar aynı anda döner.
+function kartlariCevir(kok) {
+  if (azalt()) return;
+  kok.querySelectorAll('.bt-kisi').forEach((x) => {
+    x.querySelector('.bt-kart')?.animate([{ transform: 'perspective(500px) translateY(0) rotateY(180deg)', filter: 'brightness(.35)' }, { transform: 'perspective(500px) translateY(-26px) rotateY(90deg)', filter: 'brightness(.5)', offset: 0.5 }, { transform: 'perspective(500px) translateY(0) rotateY(0)', filter: 'none' }],
+      { duration: 620, easing: 'cubic-bezier(.4,0,.3,1.2)', fill: 'backwards' });
+    x.querySelector('.bt-govde')?.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-9px) scale(1.03)' }, { transform: 'translateY(0)' }], { duration: 420, delay: 430, easing: 'ease-out', composite: 'add' });
+  });
+}
+
 function ustCiz(g, api) {
   const orta = oge('div', 'bt-no', oge('b', '', g.final ? `Hangimiz? ${g.no + 1}/${g.toplam}` : `Soru ${g.no + 1}/${g.toplam}`), g.aktif.length > 2 ? kucukSayacYeri() : g.uyum ? oge('small', '', `Uyum ${g.uyum}`) : null);
-  if (g.aktif.length > 2) return [seritYeri(), orta];
-  const kutu = (o) => oge('div', 'oy-kutu', oge('small', '', o === api.ben ? 'Sen' : api.adlar[o]), g.puan[o], g.kilit[o] && (g.asama === 'CEVAP' || g.asama === 'FINAL') ? ' 🔒' : null);
-  return [oge('div', 'oy-ust', kutu(api.ben), orta, kutu(1 - api.ben))];
+  return [oge('div', 'bt-sahne', odaCiz(g, api), orta)];
 }
 
 // Şıkların dokunulduğu, içeriği olmadan ötekilere haber verilir.
@@ -263,7 +316,8 @@ function sikCiz(g, api, yeniden) {
   const kilitli = g.kilit[api.ben] || g.asama === 'BEKLEYIS';
   const secili = kilitli ? g.cevap[api.ben] : yerel.secim;
   const bir = (yazi, i) => {
-    const b = dugme(yazi, `bt-sik ${secili === i ? 'secili' : ''}`, () => sec(api, i, yeniden), kilitli);
+    const b = dugme('', `bt-sik ${g.final ? `bt-kisilik oy-k${i}` : `bt-h${i}`} ${secili === i ? 'secili' : ''}`, () => sec(api, i, yeniden), kilitli);
+    b.append(g.final ? resim(`karakter-${i % 8 + 1}`) : oge('b', '', HARF[i]), oge('span', '', yazi));
     b.setAttribute('aria-pressed', String(secili === i));
     return b;
   };
@@ -280,18 +334,20 @@ function cevapCiz(kap, g, api, yeniden) {
     if (g.aktif.length < 3) kap.append(durtDugme(api, 45000));
     return;
   }
+  const alt = oge('div', 'oy-ikili bt-alt');
   if (!g.final && !bana && g.joker) {
-    const j = dugme(yerel.emin ? '⭐ Eminim: doğruysa 2 puan' : 'Eminim ⭐ ×2 (bir kez)', `bt-joker ${yerel.emin ? 'secili' : ''}`, () => { yerel.emin = !yerel.emin; api.titret(TITRE.dokun); yeniden(); });
+    const j = dugme(yerel.emin ? '⭐ Doğruysa 2 puan' : 'Eminim ⭐ ×2', `bt-joker ${yerel.emin ? 'secili' : ''}`, () => { yerel.emin = !yerel.emin; api.titret(TITRE.dokun); yeniden(); });
     j.setAttribute('aria-pressed', String(yerel.emin));
-    kap.append(j);
+    alt.append(j);
   }
   kap.append(hamleDugme(api, 'Kilitle 🔒', 'dugme-ana', () => (yerel.secim === null ? null : { tip: 'kilitle', cevap: yerel.secim, eminim: yerel.emin }), yerel.secim === null));
-  if (!g.final && g.degistirme > 0) kap.append(hamleDugme(api, `Soruyu değiştir (${g.degistirme})`, 'oy-ufak', { tip: 'soruDegistir' }));
+  if (!g.final && g.degistirme > 0) alt.append(hamleDugme(api, `Soruyu değiştir (${g.degistirme})`, 'bt-degis', { tip: 'soruDegistir' }));
+  if (alt.childElementCount) kap.append(alt);
 }
 
 function acilisCiz(kap, g, api) {
   const secen = (i) => g.cevap.flatMap((c, o) => (c === i && o !== g.konu ? [oge('span', 'bt-pul', pul(o, api, 'oy-pul-ufak'), g.eminim[o] ? '⭐' : null)] : []));
-  const satir = (yazi, i, dogru) => oge('div', `bt-acik ${dogru ? 'bt-dogru' : ''}`, oge('span', '', dogru ? `✔ ${yazi}` : yazi), oge('span', 'bt-pullar', ...secen(i)));
+  const satir = (yazi, i, dogru) => oge('div', `bt-acik ${g.final ? '' : `bt-h${i}`} ${dogru ? 'bt-dogru' : ''}`, g.final ? null : oge('b', '', HARF[i]), oge('span', 'bt-yazi', dogru ? `✔ ${yazi}` : yazi), oge('span', 'bt-pullar', ...secen(i)));
   const artis = g.son.artis;
   kap.append(...ustCiz(g, api), oge('div', 'oy-kart bt-soru', oge('div', 'bt-metin', soruYaz(g, api))));
   if (g.final) {
@@ -313,6 +369,7 @@ function acilisCiz(kap, g, api) {
 function sonucCiz(kap, g, api, yeniden) {
   const s = g.sonuc;
   const l = g.aktif.flatMap((a, i) => (a ? [i] : [])).sort((a, b) => g.puan[b] - g.puan[a]);
+  kap.append(oge('div', 'bt-sahne', odaCiz(g, api)));
   if (s.ortak) {
     const dolu = oge('div', 'bt-dolu');
     dolu.style.width = `${s.ortak.yuzde}%`;
@@ -335,13 +392,14 @@ function kur(kap, g, api, yeniden) {
   if (g.asama === 'CEVAP' || g.asama === 'FINAL') cevapCiz(kap, g, api, yeniden);
   else if (g.asama === 'BEKLEYIS') kap.append(...ustCiz(g, api), bekleyisKart(soruYaz(g, api), 'Cevaplar açılıyor'));
   else if (g.asama === 'FINAL_GIRIS') {
-    kap.append(g.aktif.length > 2 ? seritYeri() : '', oge('div', 'oy-dev', '👉'), oge('div', 'oy-baslik oy-iri', 'Final: Hangimiz?'),
+    kap.append(oge('div', 'bt-sahne', odaCiz(g, api)), oge('div', 'oy-dev', '👉'), oge('div', 'oy-baslik oy-iri', 'Final: Hangimiz?'),
       oge('div', 'oy-not', g.aktif.length < 3 ? `${g.toplam} soru. Aynı kişiyi seçerseniz uyum puanı kazanırsınız.` : `${g.toplam} soru. En çok seçilen kişiyi seçenler +1 alır. Kendini de seçebilirsin.`), hazirDugme(api, g, 'Hazırım'));
   } else if (g.asama === 'SONUC') sonucCiz(kap, g, api, yeniden);
   else acilisCiz(kap, g, api);
 }
 
 function acilisOynat(kok, g, api) {
+  kartlariCevir(kok);
   const el = kok.querySelector('.bt-soru');
   const ben = api.ben;
   const art = g.son.artis[ben];
@@ -365,7 +423,7 @@ function ciz(kok, g, api) {
   const yeniden = () => ciz(kok, g, api);
   tazele(kok, imzala(g, api, yerel, ozetAcik), (kap) => kur(kap, g, api, yeniden));
   const bekler = g.asama === 'CEVAP' || g.asama === 'FINAL' || g.asama === 'BEKLEYIS';
-  seritKoy(kok, g, api, { puan: g.puan, sira: g.konu, im: g.aktif.map((_, o) => (bekler ? (g.kilit[o] ? '🔒' : '') : g.asama !== 'SONUC' && g.hazir[o] ? '✔' : '')) });
+  odaTazele(kok, g, api);
   kucukSayac(kok, g, api);
   kilitliler = g.asama === 'CEVAP' || g.asama === 'FINAL' ? g.kilit : g.kilit.map(() => true);
   kilitliler.forEach((x, o) => { if (x) balonDur(o); });
@@ -377,7 +435,7 @@ function ciz(kok, g, api) {
       kok.querySelectorAll('.bt-sik').forEach((b, i) => girsin(b, 'alt', 240, 120 + i * 60));
       api.titret(TITRE.dokun);
     } else if (x.tip === 'kilit' && bekler) {
-      const el = x.o === api.ben ? kok.querySelector('.bt-sik.secili') : kok.querySelector(`.oy-kisi[data-o="${x.o}"]`) || kok.querySelectorAll('.oy-kutu')[1];
+      const el = x.o === api.ben ? kok.querySelector('.bt-sik.secili') : kok.querySelector(`.bt-kisi[data-o="${x.o}"] .bt-kart`);
       if (el) sahne.kartKilitle(el);
     } else if (x.tip === 'degisti') damga('Soru değişti', '', 800);
     else if (x.tip === 'konuGec') damga(x.o === api.ben ? 'Süren doldu' : `${ad} yetişemedi`, '', 900);
@@ -395,6 +453,7 @@ export default {
   ozet: 'Biri kendi cevabını kilitler, ötekiler onun ne seçtiğini bilir.',
   nasil: 'Her soru içinizden biri hakkında: o kendi cevabını, diğerleri onun ne seçeceğini işaretler. Herkes kilitleyince cevaplar birlikte açılır, bilen puan alır. Emin olduğun bir soruda altın jokerini kullan, puanın ikiye katlansın. Uzaktayken sesli arama gerekmez.',
   uzaktan: 'tam',
+  sahne: 'sakin', // oda kendi arka planını çizer (css)
   enAz: 2,
   enCok: 6,
   veri: './veri/icerik-a.json',
@@ -413,7 +472,7 @@ export default {
   anlik(kok, oyuncu, olay, api) {
     if (olay.t === 'durt') durtuldu(api.adlar[oyuncu], api);
     else if (olay.t === 'dusunuyor') {
-      const el = kok.querySelector(`.oy-kisi[data-o="${oyuncu}"]`) || kok.querySelector('.bt-soru');
+      const el = kok.querySelector(`.bt-kisi[data-o="${oyuncu}"] .bt-kart`) || kok.querySelector('.bt-soru');
       if (kok.querySelector('.bt-sik') && !kilitliler[oyuncu]) balonGoster(el, oyuncu, 'dusunuyor', api);
     }
   },

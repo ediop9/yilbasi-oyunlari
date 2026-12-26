@@ -81,6 +81,43 @@ let yerel = {};
 let saatler = [];
 const sonra = (ms, is) => saatler.push(setTimeout(is, ms));
 
+// ---- Deri kap ve zar hareketleri: yalnız süs, hamleyi bekletmez ----
+const azHareket = () => document.documentElement.classList.contains('hareket-az');
+const oynat = (el, kareler, secenek) => (el && !azHareket() ? el.animate(kareler, secenek) : null);
+const kapResmi = (sinif = '') => e('img', { sinif: `kap ${sinif}`, src: './gorsel/zar-kabi.svg', alt: '', draggable: 'false' });
+const SALLA = [0, -13, 11, -10, 12, -7, 0].map((a, n) => ({ transform: `translate(${a * .7}px, ${n % 2 ? -7 : 0}px) rotate(${a}deg)` }));
+const kapSalla = koltuk => oynat(koltuk?.querySelector('.kap'), SALLA, { duration: 560, easing: 'ease-in-out' });
+const zarHopla = alan => [...alan.children].forEach((z, n) => oynat(z, [{ transform: 'none' },
+  { transform: `translateY(-13px) rotate(${n % 2 ? 16 : -16}deg)`, offset: .4 }, { transform: 'translateY(2px) rotate(0)', offset: .8 }, { transform: 'none' }], { duration: 380, delay: n * 35 }));
+
+// Kendi zarların: kap sallanır, devrilir, zarlar masaya yuvarlanır.
+function zarAt(koltuk, yuzler, api) {
+  const alan = koltuk.querySelector('.zarlar'), ilk = alan.firstElementChild;
+  if (!ilk) return;
+  api.titret(sahne.TITRESIM.zarSalla);
+  if (azHareket()) return;
+  const kap = kapResmi('atan');
+  koltuk.append(kap);
+  [...alan.children].forEach(z => oynat(z, [{ opacity: 0 }, { opacity: 0 }], 600));
+  const son = SALLA.map((x, n) => ({ ...x, opacity: 1, offset: n * .1 }));
+  oynat(kap, [...son, { transform: 'translate(-34px, -14px) rotate(-104deg)', opacity: 1, offset: .82 }, { transform: 'translate(-70px, -30px) rotate(-120deg)', opacity: 0 }], { duration: 860, fill: 'both' })
+    .finished.then(() => kap.remove(), () => {});
+  sonra(560, () => sahne.zar3b(alan, { yuzler, boy: ilk.offsetWidth, titresim: false }));
+}
+
+// Rakibin kabı kalkar, zarları o anda görünür.
+function kapKaldir(koltuk, gecikme, sayilan) {
+  const alan = koltuk.querySelector('.zarlar'), kap = kapResmi();
+  if (!alan.children.length) return;
+  if (!azHareket()) {
+    alan.parentElement.append(kap);
+    [...alan.children].forEach(z => oynat(z, [{ opacity: 0 }, { opacity: 0 }], gecikme + 190));
+    oynat(kap, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(3px) scale(1.06, .94)', opacity: 1, offset: .22 }, { transform: 'translateY(-46px) rotate(19deg)', opacity: 1, offset: .7 },
+      { transform: 'translateY(-64px) rotate(27deg)', opacity: 0 }], { duration: 520, delay: gecikme, easing: 'ease-in-out', fill: 'both' }).finished.then(() => kap.remove(), () => {});
+  }
+  sonra(gecikme + 180, () => sahne.zarAc(alan, { sayilan, titresim: false }));
+}
+
 function secici(g, api) {
   const son = g.iddialar.at(-1);
   if (yerel.adim !== g.adim) {
@@ -123,10 +160,11 @@ function koltukCiz(i, g, api) {
   const zarlar = acik ? acik.map(z => zarCiz(z, z === 1 || z === s.iddia.yuz ? 'sayilan' : 'acik'))
     : Array.from({ length: katilan ? n : 0 }, () => zarCiz(0));
   const durum = api.ayrilan.includes(i) ? 'ayrıldı' : !api.bagli[i] ? '📵' : !katilan && !s ? 'izliyor' : `${n} zar`;
-  return e('div', { sinif: `koltuk ${g.sira === i && g.asama === 'iddia' ? 'sirasi' : ''} ${katilan || acik?.length ? '' : 'elendi'}`, 'data-koltuk': i },
+  const zanli = g.asama === 'bekleyis' && g.iddialar.at(-1)?.oyuncu === i;
+  return e('div', { sinif: `koltuk ${g.sira === i && g.asama === 'iddia' ? 'sirasi' : ''} ${zanli ? 'zanli' : ''} ${katilan || acik?.length ? '' : 'elendi'}`, 'data-koltuk': i },
     e('div', { sinif: 'koltuk-ad' }, e('b', { metin: api.adlar[i] }), e('small', { metin: durum }),
       g.asama === 'sonuc' && !g.bitti && g.hazir[i] ? e('small', { metin: '✓' }) : null),
-    e('div', { sinif: 'zarlar' }, zarlar));
+    e('div', { sinif: `kap-yeri ${acik || i === api.ben ? '' : 'kapali-el'}` }, e('div', { sinif: 'zarlar' }, zarlar), acik || i === api.ben || !katilan ? null : kapResmi()));
 }
 
 const zarYeri = (kok, i) => kok.querySelector(`[data-koltuk="${i}"] .zarlar`);
@@ -211,10 +249,10 @@ export default {
     const digerleri = adlar.map((_, i) => (ben + i) % adlar.length).slice(1);
     const oyunda = g.katilan[ben];
     const masa = e('div', { sinif: `masa ${digerleri.length > 1 ? 'coklu' : ''} ${digerleri.length > 2 ? 'kalabalik' : ''} ${g.asama === 'bekleyis' ? 'gerilim' : ''}` },
-      e('div', { sinif: 'ampuller', 'aria-hidden': 'true' }, Array.from({ length: 10 }, () => e('i'))),
+      e('div', { sinif: 'lamba', 'aria-hidden': 'true' }),
       e('div', { sinif: 'rakipler' }, digerleri.map(i => koltukCiz(i, g, api))));
 
-    const alan = e('div', { sinif: 'orta-alan' });
+    const alan = e('div', { sinif: 'orta-alan' }), mum = () => e('img', { sinif: 'mum', src: './gorsel/mum.svg', alt: '', draggable: 'false' });
     const ekle = (...x) => alan.append(...x.filter(Boolean));
     if (g.uzatma && g.uzatma.length > 1) ekle(e('p', { sinif: 'rozet', metin: `⚔️ Son kapışma: ${g.uzatma.map(i => adlar[i]).join(' - ')}` }));
     if (s) {
@@ -227,10 +265,10 @@ export default {
       ekle(e('p', { sinif: 'damga yanlis', metin: 'Yalancı!' }), e('p', { metin: `${adlar[g.sira]} inanmadı. Zarlar açılıyor…` }),
         e('p', { sinif: 'soluk', metin: `${adlar[son.oyuncu]}: en az ${son.adet} tane ${son.yuz}` }));
     } else {
-      ekle(son
-        ? e('div', { sinif: 'balon' }, e('small', { metin: adlar[son.oyuncu] }), e('p', {}, 'en az ', e('b', { metin: son.adet }), ' tane ', zarCiz(son.yuz, 'mini')))
-        : e('div', { sinif: 'balon bos' }, e('p', { metin: g.siraSende ? 'İlk iddia senin' : `İlk iddia: ${adlar[g.sira]}` })),
-      g.iddialar.length > 1 ? e('p', { sinif: 'soluk kucuk', metin: g.iddialar.slice(0, -1).map(i => `${adlar[i.oyuncu]}:\u00a0${i.adet}\u00a0tane\u00a0${i.yuz}`).join('\u00a0· ') }) : null,
+      ekle(e('div', { sinif: 'tahta-sira' }, mum(), son
+        ? e('div', { sinif: 'balon' }, e('small', { metin: adlar[son.oyuncu] }), e('p', {}, 'en az ', e('b', { metin: son.adet }), ' tane ', zarCiz(son.yuz, 'mini')),
+          g.iddialar.length > 1 ? e('span', { sinif: 'eski-iddia', metin: g.iddialar.slice(0, -1).map(i => `${adlar[i.oyuncu]}:\u00a0${i.adet}\u00a0tane\u00a0${i.yuz}`).join('\u00a0· ') }) : null)
+        : e('div', { sinif: 'balon bos' }, e('p', { metin: g.siraSende ? 'İlk iddia senin' : `İlk iddia: ${adlar[g.sira]}` })), mum()),
       e('p', { sinif: 'soluk kucuk', metin: `${g.elNo}. el · Masada ${g.toplam} zar · ★ joker, her sayı olur` }));
     }
     masa.append(alan);
@@ -240,7 +278,7 @@ export default {
     if (!s) {
       const z = benim.querySelector('.zarlar');
       z.replaceChildren(...g.benimZarlarim.map(x => zarCiz(x, 'acik')));
-      if (oyunda) z.addEventListener('pointerdown', () => { sahne.zarSalla(z); api.anlik({ t: 'salla' }); });
+      if (oyunda) z.addEventListener('pointerdown', () => { zarHopla(z); api.titret(sahne.TITRESIM.dokun); api.anlik({ t: 'salla' }); });
     }
     masa.append(benim);
 
@@ -256,13 +294,23 @@ export default {
 
     for (const o of api.yeniOlaylar(g.olaylar)) {
       if (o.ad === 'yeniEl') {
-        if (oyunda) sahne.zarSalla(zarYeri(kok, ben));
+        if (oyunda) zarAt(benim, g.benimZarlarim, api);
+        masa.querySelectorAll('.rakipler .koltuk').forEach(kapSalla);
       } else if (o.ad === 'iddia') masa.querySelector('.balon')?.classList.add('cikti');
       else if (o.ad === 'yalanci') { api.efekt.salla(masa); masa.querySelector('.damga')?.classList.add('iner'); api.titret([80, 40, 120]); }
       else if (o.ad === 'acilis' && s) {
+        // Kaplar sırayla kalkar; hüküm ancak son kap açılınca okunur.
+        const acilanlar = [...masa.querySelectorAll('.koltuk')].filter(k => k.querySelector('.zarlar').children.length);
+        const adim = Math.min(260, 900 / acilanlar.length), hukum = acilanlar.length * adim + 420;
         masa.classList.add('acilis');
-        masa.querySelectorAll('.zarlar').forEach(z => sahne.zarAc(z, { sayilan: [...z.children].flatMap((x, k) => (x.classList.contains('sayilan') ? [k] : [])) }));
-        sonra(1000, () => {
+        masa.style.setProperty('--hukum', `${hukum}ms`);
+        acilanlar.forEach((k, sira) => {
+          const sayilan = [...k.querySelector('.zarlar').children].flatMap((x, no) => (x.classList.contains('sayilan') ? [no] : []));
+          if (k === benim) sonra(sira * adim, () => sahne.zarAc(k.querySelector('.zarlar'), { sayilan, titresim: false })); else kapKaldir(k, sira * adim, sayilan);
+          sonra(sira * adim + 200, () => api.titret([15]));
+        });
+        sonra(hukum, () => api.titret(s.dogru ? [40, 40, 40] : [90]));
+        sonra(hukum + 250, () => {
           const yer = zarYeri(kok, o.kaybeden) ?? masa, [x, y] = orta(yer);
           sahne.zarKaybi(yer.lastElementChild ?? yer, o.kaybeden === ben ? {} : { titresim: false });
           if (o.mucize) sonra(450, () => {
@@ -274,6 +322,6 @@ export default {
     }
   },
 
-  anlik(kok, oyuncu, olay) { if (olay.t === 'salla' && zarYeri(kok, oyuncu)) sahne.zarSalla(zarYeri(kok, oyuncu), { titresim: false }); },
+  anlik(kok, oyuncu, olay) { if (olay.t === 'salla') kapSalla(kok.querySelector(`[data-koltuk="${Number(oyuncu)}"]`)); },
   kapat() { saatler.forEach(clearTimeout); saatler = []; yerel = {}; },
 };

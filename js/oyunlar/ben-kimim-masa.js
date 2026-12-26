@@ -8,6 +8,7 @@ import {
 import {
   karakterSecici, kartDegistiBildir, kendiKartAcik, sahneAcilis, sahneBekleyis, sahneCevap, sahneCiz, sahneDagit, sahneHukum, sahneKapat, sahneKartVer, sahneKondu
 } from './ben-kimim-sahne.js';
+import { botMu } from './anlatma-yazili.js';
 // ---------------------------------------------------------------- kartlar
 
 const SEVIYE = { kolay: ['kolay'], normal: ['kolay', 'orta'], zor: ['orta', 'zor'] };
@@ -95,13 +96,45 @@ export const tahminFormu = (api, ek) => yaziForm(api, {
   yer: 'Ben kimim? Tahminini yaz', enCok: 60, ad: 'tahmin', yazi: 'Ben buyum!', hamle: (metin) => ({ tip: 'tahmin', metin }), ek
 });
 
+// Karşıda bot varsa soru anlama bölümü yüklenir; yalnız soru metnine bakar, karttan ipucu vermez.
+let anlama = null;
+let oneriKaydir = 0;
+function anlamaAl(bitti) {
+  if (anlama && anlama.coz) return anlama;
+  anlama ??= import('./botlar/ben-kimim-anla.js').then((m) => { anlama = m; }, () => { anlama = null; });
+  anlama.then?.(bitti);
+  return null;
+}
+
 export function soruFormu(g, api) {
+  const botVar = api.adlar.some((ad, o) => o !== api.ben && (!g.aktif || g.aktif[o]) && botMu(ad));
   const f = yaziForm(api, { yer: `${g.mod.baslik} Sor ya da yaz`, enCok: 120, enAz: 2, ad: 'soru', yazi: 'Sor', sinif: '', hamle: (metin) => ({ tip: 'soruYaz', metin }) });
   f.classList.add('bk-soru-form');
-  return [f, oge('div', 'bk-oneri', ...g.mod.ornekler.map((o) => dugme(o, '', () => {
-    f.giris.value = o;
-    api.ozel.koy('taslak:soru', o);
-  })))];
+  const oneri = oge('div', 'bk-oneri');
+  const not = botVar ? oge('div', 'oy-not bk-botnot') : null;
+  const notYaz = () => {
+    if (!not) return;
+    const m = anlama && anlama.coz ? anlama : null;
+    const metin = f.giris.value.trim();
+    not.textContent = !m || metin.length < 4 ? 'Bot sesini duyamaz, sorunu yaz.' : m.anlar(g.mod.id, metin) ? '🤖 Bu soruyu anlıyorum ✔' : '🤖 Bunu anlamadım, “Bilmiyorum” derim. Başka türlü sor.';
+  };
+  const oneriKur = () => {
+    const m = botVar ? anlamaAl(() => { if (anlama) { oneriKur(); notYaz(); } }) : null;
+    const ek = m ? m.oneriler(g.mod.id).filter((o) => !g.mod.ornekler.includes(o)) : [];
+    const sorulan = m ? g.gunluk.filter((x) => x.kim === api.ben && x.tur === 'soru' && x.metin).map((x) => m.coz(g.mod.id, x.metin)?.id) : [];
+    const l = [...g.mod.ornekler, ...ek].filter((o) => !m || (m.oneriOlur(g.mod.id, o) && !sorulan.includes(m.coz(g.mod.id, o).id)));
+    const adet = botVar ? 5 : l.length;
+    const bas = l.length ? oneriKaydir % l.length : 0;
+    oneri.replaceChildren(...[...l.slice(bas), ...l.slice(0, bas)].slice(0, adet).map((o) => dugme(o, '', () => {
+      f.giris.value = o;
+      api.ozel.koy('taslak:soru', o);
+      notYaz();
+    })), ek.length ? dugme('Başka öneri ↻', '', () => { oneriKaydir = bas + adet; oneriKur(); oneri.scrollLeft = 0; }) : '');
+  };
+  f.giris.addEventListener('input', notYaz);
+  oneriKur();
+  notYaz();
+  return [f, not ?? '', oneri];
 }
 
 // ---------------------------------------------------------------- Masa kuralları

@@ -5,6 +5,7 @@ import {
   hazirDugme, hazirKoy, hazirSil, hazirTamam, imzala, kalabalik, kopya, kucukSayac, kucukSayacDur, kucukSayacYeri, kullanildi, norm, oge, olayEkle,
   pul, rekorBak, rekorYaz, seritKoy, seritYeri, tazele, tekKalan, temizMetin, TITRE, unvanBul, yaziForm, yaziyorGoster
 } from './ortak-anlatma.js';
+import { botMu } from './anlatma-yazili.js';
 
 const AYAR = {
   el: { 2: 8, 3: 6, 4: 8, 5: 5, 6: 6 }, bekleyisMs: 2000, denemeMs: 30000, ipucuMs: 75000, kapanisMs: 30000, bosMs: 90000,
@@ -237,6 +238,13 @@ const nokta = (deger, r) => { const a = Math.PI + deger / 100 * Math.PI; return 
 const dilim = (a, b, r = R) => { const [x1, y1] = nokta(Math.max(0, a), r); const [x2, y2] = nokta(Math.min(100, b), r); return `M${CX} ${CY}L${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}Z`; };
 const ibreKoy = (el, deger) => { const [x, y] = nokta(deger, R - 8); el.setAttribute('x2', x); el.setAttribute('y2', y); };
 
+// Radyonun beş lambası: yalnız hedefi zaten gören ekranda yakınlığa göre yanar. Tahmincide hedefe dair hiçbir iz taşımaz.
+const lambaSay = (uzak) => [4, 10, 18, 30, 45].filter((x) => uzak <= x).length;
+function lambaYak(kap, deger, hedef) {
+  const n = typeof hedef === 'number' && typeof deger === 'number' ? lambaSay(Math.abs(deger - hedef)) : 0;
+  kap?.querySelectorAll('.af-lambalar i').forEach((x, i) => x.classList.toggle('yanik', i < n));
+}
+
 // s: { hedef, ibre (tek ibre), ibreler: [{o, deger}], oynar(deger) }
 function kadran(g, api, s) {
   const k = cizim('svg', { viewBox: '0 0 320 182', class: 'af-kadran' }, cizim('path', { d: dilim(0, 100), class: 'af-zemin' }));
@@ -245,8 +253,10 @@ function kadran(g, api, s) {
     const [x, y] = nokta(s.hedef, R - 16);
     k.append(cizim('text', { x, y: y + 5, class: 'af-dort' }, '4'));
   } else {
-    // Kar örtüsü her elde aynıdır; hedefe dair iz taşımaz.
-    k.append(cizim('path', { d: dilim(0, 100), class: 'af-kar' }), ...dizi(26, (i) => { const [cx, cy] = nokta((i * 37) % 97 + 2, 34 + (i * 53) % 98); return cizim('circle', { cx, cy, r: 2 + i % 3, class: 'af-tane' }); }));
+    // Radyo skalası her elde aynıdır; hedefe dair iz taşımaz.
+    const yay = (r) => { const [x1, y1] = nokta(3, r); const [x2, y2] = nokta(97, r); return cizim('path', { d: `M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}`, class: 'af-yay' }); };
+    k.append(cizim('path', { d: dilim(0, 100), class: 'af-kar' }), yay(100), yay(66), ...dizi(6, (i) => { const [x, y] = nokta(8 + i * 16.8, 118); return cizim('text', { x, y: y + 4, class: 'af-sayi' }, String(88 + i * 4)); }),
+      ...dizi(41, (i) => { const [x1, y1] = nokta(i * 2.5, R - 2); const [x2, y2] = nokta(i * 2.5, R - (i % 4 ? 7 : 12)); return cizim('line', { x1, y1, x2, y2, class: 'af-kil' }); }));
   }
   for (let i = 0; i <= 10; i++) {
     const [x1, y1] = nokta(i * 10, R);
@@ -261,10 +271,13 @@ function kadran(g, api, s) {
     k.append(cizim('g', { class: 'af-pul' }, cizim('circle', { cx, cy, r: 12, fill: RENK[o] }), cizim('text', { x: cx, y: cy + 5 }, Array.from(api.adlar[o])[0].toLocaleUpperCase('tr'))));
   });
   if (typeof s.ibre === 'number') k.ibreEl = cizgi('af-ibre', s.ibre);
-  k.append(cizim('circle', { cx: CX, cy: CY, r: 13, class: 'af-gobek' }));
+  k.append(cizim('circle', { cx: CX, cy: CY, r: 15, class: 'af-gobek' }), cizim('circle', { cx: CX - 4, cy: CY - 5, r: 4, class: 'af-parlak' }), cizim('path', { d: 'M52 96A122 122 0 0 1 150 40Q88 62 66 116Z', class: 'af-cam-isik' }));
   if (s.oynar) surukle(k, g, s);
   else { k.setAttribute('role', 'img'); k.setAttribute('aria-label', `${g.olcek.sol} ile ${g.olcek.sag} arası kadran`); }
-  return oge('div', 'af-kap', k, oge('div', 'af-uclar', oge('span', '', `◀ ${g.olcek.sol}`), oge('span', '', `${g.olcek.sag} ▶`)));
+  const kap = oge('div', `af-kap ${typeof s.hedef === 'number' ? '' : 'af-arar'}`, oge('div', 'af-cam', k), oge('div', 'af-lambalar', ...dizi(5, () => oge('i', ''))),
+    oge('div', 'af-uclar', oge('span', '', `◀ ${g.olcek.sol}`), oge('span', '', `${g.olcek.sag} ▶`)), oge('div', 'af-izgara'));
+  if (g.asama !== 'ACILIS') lambaYak(kap, s.ibre, s.hedef);
+  return kap;
 }
 
 function surukle(k, g, s) {
@@ -304,6 +317,7 @@ let sonYol = 0;
 let yolSaati = 0;
 let sonTik = 0;
 let acSaati = 0;
+let lambaSaati = 0;
 
 // Sürüklerken ekran yeniden kurulmaz; yalnız ibre ve düğme tazelenir.
 function oynat(kap, g, api, deger) {
@@ -311,6 +325,7 @@ function oynat(kap, g, api, deger) {
   const y = Math.round(ham);
   // İbre parmağı kesirli izler; değer tam sayıdır ve parmak kalkınca ibre ona oturur.
   ibreKoy(kap.querySelector('.af-oynar').ibreEl, ham);
+  if (typeof g.hedef === 'number') lambaYak(kap, ham, g.hedef); // yalnız deneme eli: orada hedef herkese açık
   if (yerel.dokundu && y === yerel.deger) return;
   const an = performance.now();
   if (Math.floor(y / 10) !== Math.floor(yerel.deger / 10) && an - sonTik > 200) { sonTik = an; api.titret(TITRE.dokun); }
@@ -338,7 +353,7 @@ function yolla(g, api) {
   }, Math.max(0, ara - (performance.now() - sonYol)));
 }
 
-function canliKare(kok) {
+function canliKare(kok, hedef) {
   cancelAnimationFrame(kare);
   const adim = () => {
     const k = kok.querySelector('.af-canli .af-kadran');
@@ -346,6 +361,7 @@ function canliKare(kok) {
     const fark = canli.hedef - canli.simdi;
     canli.simdi = Math.abs(fark) < 0.3 ? canli.hedef : canli.simdi + fark * 0.25;
     ibreKoy(k.ibreEl, canli.simdi);
+    lambaYak(kok, canli.simdi, hedef);
     if (canli.simdi !== canli.hedef) kare = requestAnimationFrame(adim);
   };
   kare = requestAnimationFrame(adim);
@@ -382,6 +398,20 @@ function ipucuCiz(kap, g, api) {
     return;
   }
   const hata = oge('div', 'uyari oy-not af-hata', yerel.hata);
+  // Karşıda bot varsa yazılan kelimeyi tanıyıp tanımadığı söylenir; kelimenin yeri söylenmez.
+  const botNot = api.adlar.some((ad, o) => o !== api.ben && g.aktif[o] && botMu(ad)) ? oge('div', 'oy-not', '🤖 Bot bilinen kelimeleri anlar: tek ve yalın bir kelime yaz.') : null;
+  if (botNot) {
+    Promise.all([import('./botlar/ayni-frekans.js'), fetch('./veri/icerik-a.json').then((y) => y.json())]).then(([m, veri]) => {
+      // Yerleri değil, yalnız bildiği kelimelerden birkaçı gösterilir.
+      const l = m.kelimeleri(veri, g.olcek);
+      const ornek = l.filter((_, i) => i % 2 === g.no % 2).map((x) => x.soz).join(', ');
+      botNot.textContent = `🤖 Tanıdıklarımdan bazıları: ${ornek}`;
+      kap.addEventListener('input', (e) => {
+        const metin = e.target.value.trim();
+        if (metin.length > 1) botNot.textContent = m.yeri(veri, g.olcek, metin) === null ? '🤖 Bu ölçekte bu kelimeyi tanımıyorum, kafadan atarım.' : '🤖 Bunu tanıyorum ✔';
+      });
+    }).catch(() => {});
+  }
   kap.append(oge('div', 'oy-baslik', 'Hedefi yalnız sen görüyorsun'), kadran(g, api, { hedef: g.hedef }), oge('div', 'oy-baslik', 'Kırmızı yeri anlatan bir ipucu yaz'),
     yaziForm(api, {
       yer: 'İpucun ne?', enCok: 40, enAz: 2, ad: 'ipucu', yazi: 'Gönder',
@@ -392,7 +422,7 @@ function ipucuCiz(kap, g, api) {
         return { tip: 'ipucuGonder', metin };
       },
       ek: g.degisebilir ? hamleDugme(api, 'Başka ölçek (1)', '', { tip: 'olcekDegistir' }) : null
-    }), hata, oge('div', 'oy-not', 'Sayı, uçtaki kelimeler ve “tam ortası” gibi yer tarifleri yasak.'));
+    }), hata, botNot ?? '', oge('div', 'oy-not', 'Sayı, uçtaki kelimeler ve “tam ortası” gibi yer tarifleri yasak.'));
 }
 
 function tahminCiz(kap, g, api) {
@@ -401,7 +431,7 @@ function tahminCiz(kap, g, api) {
   if (g.veren === api.ben) {
     const cok = g.aktif.length > 2;
     const k = kadran(g, api, { hedef: g.hedef, ibre: cok ? undefined : canli.simdi, ibreler: cok ? g.ibre.flatMap((x, o) => (x === null ? [] : [{ o, deger: x }])) : [] });
-    if (!cok) k.classList.add('af-canli');
+    if (!cok) { k.classList.add('af-canli'); canli.gercek = g.hedef; }
     kap.append(k, oge('div', 'oy-baslik', 'Sus, belli etme! 🤐'), oge('div', 'oy-bekle', cok ? kalan : `${api.adlar[1 - api.ben]} ibreyi çeviriyor…`));
     if (!cok) kap.append(durtDugme(api, 60000));
     return;
@@ -464,7 +494,12 @@ function acilisOynat(kok, g, api) {
   if (o === undefined) return;
   const p = g.elPuan[o];
   const k = kok.querySelector('.af-kadran');
-  sahne.ibreKay(k, { ibre: g.ibre[o], hedef: g.hedef, merkezY: CY / 182, yaricap: R / CX, bantlar: [18, 10, 4] });
+  sahne.ibreKay(k, { ibre: g.ibre[o], hedef: g.hedef, merkezY: CY / 182, yaricap: R / CX, bantlar: [18, 10, 4], ortu: '#ffe9b6' });
+  const lamba = kok.querySelectorAll('.af-lambalar i');
+  clearInterval(lambaSaati);
+  let n = 0;
+  const kac = lambaSay(Math.abs(g.ibre[o] - g.hedef));
+  setTimeout(() => { lambaSaati = setInterval(() => { if (n >= kac || !lamba[0].isConnected) clearInterval(lambaSaati); else lamba[n++].classList.add('yanik'); }, 90); }, 750);
   for (const x of kok.querySelectorAll('.af-yorum, .af-liste')) girsin(x, 'kucuk', 350, 1150);
   clearTimeout(acSaati);
   serit(kok, g, api, true);
@@ -510,6 +545,7 @@ export default {
   ozet: 'Tek ipucuyla gizli hedefi anlat, ibreyi oraya getirsinler.',
   nasil: 'İki uç arasında gizli bir hedef var ve onu yalnız ipucu veren görür. Hedefin yerini anlatan kısa bir ipucu yaz: sayı ve uçtaki kelimeler yasak. İbreyi çevirenler hedefe ne kadar yaklaşırsa o kadar puan gelir. Uzaktayken sesli arama gerekmez.',
   uzaktan: 'tam',
+  sahne: 'sakin', // radyonun durduğu masa css'te
   enAz: 2,
   enCok: 6,
   veri: './veri/icerik-a.json',
@@ -539,7 +575,7 @@ export default {
       if (!Number.isInteger(olay.d) || olay.d < 0 || olay.d > 100 || !Number.isInteger(olay.n) || olay.n <= canli.n) return;
       canli.n = olay.n;
       canli.hedef = olay.d;
-      canliKare(kok);
+      canliKare(kok, canli.gercek);
     }
   },
   kapat() {
@@ -548,6 +584,7 @@ export default {
     cancelAnimationFrame(kare);
     clearTimeout(yolSaati);
     clearTimeout(acSaati);
+    clearInterval(lambaSaati);
     yolSaati = 0;
     yerel = BOS();
     canli = { adim: null, n: -1, hedef: 50, simdi: 50 };

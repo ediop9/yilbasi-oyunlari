@@ -249,6 +249,18 @@ function filom(g, api) {
 
 const resim = (ad, sinif, alt = '') => e('img', { src: `./gorsel/${ad}.svg`, sinif, alt, draggable: 'false' });
 
+// Deniz her hamlede yeniden kurulur; süren hareketler (dalga, duman, salınım) kaldığı yerden sürsün diye eksi gecikme alır.
+const surdur = (el, tur, kay = 0) => { el.style.animationDelay = `${-Math.round((performance.now() + kay) % tur)}ms`; return el; };
+const susle = (sinif, tur, kay) => surdur(e('i', { sinif, 'aria-hidden': 'true' }), tur, kay);
+const durgun = () => document.documentElement.classList.contains('hareket-az') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Kamera sarsıntısı: güç piksel cinsinden, giderek söner.
+function sars(kok, guc, ms) {
+  if (durgun() || !kok.animate) return;
+  const yon = [[0, 0], [-1, .6], [.9, -.8], [-.7, -.5], [.6, .7], [-.4, .3], [.2, -.2], [0, 0]];
+  kok.animate(yon.map(([x, y], i) => { const g = guc * (1 - i / yon.length); return { transform: `translate(${x * g}px, ${y * g}px) rotate(${x * g / 14}deg)` }; }), { duration: ms, easing: 'linear' });
+}
+const alarm = kok => (kok.querySelector('.deniz-cerceve') ?? kok.querySelector('.tur-paneli .deniz'))?.classList.add('ab-alarm');
+
 function gemiCiz(bas, yatay, uzunluk, N, sinif = '') {
   const r = resim(`gemi-${uzunluk}`, `gemi ${sinif}`), yuzde = x => `${x / N * 100}%`;
   r.style.width = yuzde(uzunluk);
@@ -265,9 +277,9 @@ function denizCiz(s) {
   const uzunluk = id => s.gemiler.find(g => g.id === id).uzunluk;
   const son = new Map(deniz.atislar.map(a => [a.h, a.i])), batik = new Set(deniz.batanlar.flatMap(b => b.hucreler));
   const batikGemi = new Set(deniz.batanlar.map(b => b.gemiId));
-  const su = e('div', { sinif: `deniz ${s.sinif ?? ''}` });
+  const buyuk = !!s.etiketli, su = e('div', { sinif: `deniz ${s.sinif ?? ''}` }, susle('dalga', 26000), buyuk ? susle('dalga dalga-ust', 17000) : null);
   su.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
-  for (const f of s.filo ?? []) if (!batikGemi.has(f.gemiId)) su.append(gemiCiz(f.bas, f.yatay, uzunluk(f.gemiId), N, f.gemiId === s.seciliGemi ? 'secili' : ''));
+  for (const f of s.filo ?? []) if (!batikGemi.has(f.gemiId)) su.append(gemiCiz(f.bas, f.yatay, uzunluk(f.gemiId), N, `yuzer ${f.gemiId === s.seciliGemi ? 'secili' : ''} ${f.gemiId === s.kondu ? 'kondu' : ''}`));
   for (const b of deniz.batanlar) { const l = [...b.hucreler].sort((x, y) => x - y); su.append(gemiCiz(l[0], l[1] - l[0] === 1, l.length, N, 'batmis')); }
   for (let h = 0; h < N * N; h++) {
     const acilmis = son.has(h), durum = batik.has(h) ? 'batık' : acilmis ? (son.get(h) ? 'isabet' : 'ıska') : '';
@@ -275,6 +287,11 @@ function denizCiz(s) {
     const k = e(s.tikla ? 'button' : 'i', { 'data-h': h, sinif: `kare ${h === s.nisan ? 'nisan' : ''} ${s.alan?.includes(h) ? 'alan' : ''} ${s.vurgu?.has(h) ? 'yeni' : ''}`,
       ...(s.tikla ? { type: 'button', 'aria-label': `${hucreAdi(h, N)}${durum ? ', ' + durum : ''}`, disabled: !izin, tikla: () => s.tikla(h) } : {}) });
     if (acilmis) k.append(resim(batik.has(h) ? 'batik' : son.get(h) ? 'isabet' : 'iska', 'isaret'));
+    if (buyuk && son.get(h)) {
+      k.classList.add(batik.has(h) ? 'sulara' : 'yanar');
+      if (batik.has(h)) k.append(susle('kabarcik', 3200, h * 733));
+      else k.append(susle('kor', 1300, h * 311), susle('duman', 3600, h * 733), susle('duman', 3600, h * 733 + 1800));
+    }
     su.append(k);
   }
   for (const x of deniz.sonarlar) {
@@ -285,6 +302,7 @@ function denizCiz(s) {
     su.append(r);
   }
   if (!s.etiketli) return su;
+  su.querySelectorAll('.yuzer:not(.kondu)').forEach((r, i) => surdur(r, 4600, i * 1370));
   return e('div', { sinif: 'deniz-cerceve' },
     e('div', { sinif: 'harfler', 'aria-hidden': 'true' }, Array.from({ length: N }, (_, k) => e('span', { metin: 'ABCDEFGH'[k] }))),
     e('div', { sinif: 'sayilar', 'aria-hidden': 'true' }, Array.from({ length: N }, (_, k) => e('span', { metin: k + 1 }))), su);
@@ -315,7 +333,7 @@ function yerlesimCiz(g, api) {
   const secili = gemiler.find(x => x.id === yerel.gemi) ?? gemiler.find(x => !yerel.taslak.some(t => t.gemiId === x.id)) ?? null;
   const konan = secili && yerel.taslak.find(t => t.gemiId === secili.id);
   const yatay = konan?.yatay ?? yerel.yatay ?? true;
-  const uygula = (taslak, gemi = null) => { yerel.taslak = taslak; yerel.gemi = gemi; yerel.uyari = ''; api.ozel.koy('taslak', taslak); yenidenCiz(); };
+  const uygula = (taslak, gemi = null, kondu = null) => { yerel.kondu = kondu; yerel.taslak = taslak; yerel.gemi = gemi; yerel.uyari = ''; api.ozel.koy('taslak', taslak); yenidenCiz(); };
   const sigmadi = () => {
     yerel.uyari = 'Buraya sığmıyor';
     yenidenCiz();
@@ -327,7 +345,7 @@ function yerlesimCiz(g, api) {
     if (!y) return sigmadi();
     yerel.yatay = yon;
     api.titret([15]);
-    uygula(y, sonraGemi);
+    uygula(y, sonraGemi, secili.id);
   };
   const tikla = h => {
     const ustunde = yerel.taslak.find(t => kareler(t.bas, t.yatay, t.uzunluk, N).includes(h));
@@ -335,10 +353,11 @@ function yerlesimCiz(g, api) {
     if (!secili) { yerel.uyari = 'Önce bir gemi seç'; yenidenCiz(); return; }
     dene(h, yatay, konan ? secili.id : null);
   };
-  const tamam = yerel.taslak.length === gemiler.length;
+  const tamam = yerel.taslak.length === gemiler.length, kondu = yerel.kondu;
+  yerel.kondu = null;
   return [
     e('p', { sinif: 'durum-yazi', role: 'status', metin: yerel.uyari || (secili ? `${secili.ad}: ${konan ? 'taşı ya da döndür' : 'mevzi seç, kareye dokun'}` : 'Filo hazır. Taşımak için gemiye dokun.') }),
-    denizCiz({ N, gemiler, filo: yerel.taslak, seciliGemi: secili?.id, etiketli: true, tikla, sinif: 'kurulum' }),
+    denizCiz({ N, gemiler, filo: yerel.taslak, seciliGemi: secili?.id, etiketli: true, tikla, kondu, sinif: 'kurulum' }),
     e('div', { sinif: 'gemi-secimi' }, gemiler.map(x => {
       const b = dugme('', () => { yerel.gemi = x.id; yerel.uyari = ''; yenidenCiz(); },
         `gemi-karti ${x.id === secili?.id ? 'secili' : ''}`, { 'aria-label': `${x.ad}, ${x.uzunluk} kare`, 'aria-pressed': String(x.id === secili?.id) });
@@ -409,6 +428,7 @@ function ikiCiz(g, api, yeniler) {
     const kare = kareEl(yerel.son.kok, h);
     api.titret(sahne.TITRESIM.dokun);
     if (kare) sahne.mermi(kare, { titresim: false });
+    sars(yerel.son.kok, 5, 260);
     api.hamle({ tip: 'ates', hucre: h });
   };
   const secili = yerel.nisan !== null && yerel.nisan !== undefined;
@@ -481,7 +501,7 @@ function cokCiz(g, api, yeniler) {
   ];
   return [yazi, sekmeler(g, api), e('p', { sinif: 'deniz-adi', metin: kendi ? '🛡️ Senin filon' : `🎯 ${adlar[p]}${g.hal[p] === 'batti' ? ' (battı)' : g.hal[p] === 'cekildi' ? ' (çekildi)' : g.uzak[p] ? ' (bağlantısı yok)' : ''}` }), buyuk,
     g.siraSende ? dugme(kac === hedefler.length ? 'Ateş!' : `${kac} / ${hedefler.length} nişan hazır`, () => {
-      if (api.hamle({ tip: 'ates', atislar: [...yerel.nisanlar].map(([hedef, hucre]) => ({ hedef, hucre })) })) api.titret(sahne.TITRESIM.dokun);
+      if (api.hamle({ tip: 'ates', atislar: [...yerel.nisanlar].map(([hedef, hucre]) => ({ hedef, hucre })) })) { api.titret(sahne.TITRESIM.dokun); sars(yerel.son.kok, 6, 300); }
     }, 'dugme-ana genis', { disabled: kac !== hedefler.length || !kac }) : null,
     son > 0 ? e('div', { sinif: 'tur-ozeti' }, satirlar.length ? satirlar.map(m => e('p', { metin: m })) : e('p', { sinif: 'soluk', metin: 'Geçen tur isabetin olmadı, sana da isabet eden olmadı.' })) : null];
 }
@@ -521,11 +541,13 @@ function efektler(kok, g, api, yeniler) {
         if (i && p === ben) benimIsabet = true; else if (i) isabet = true;
       });
     });
+    if (benimIsabet) { alarm(kok); sars(kok, 10, 520); } else if (isabet) sars(kok, 6, 380);
     api.titret(benimIsabet || isabet ? T.isabet : T.iska);
     if (o.batti.length) sonra(650, () => {
       const m = kok.querySelector(`.tur-paneli [data-deniz="${o.batti[0]}"] .deniz`);
       if (m) sahne.damga(m, { metin: 'BATTI!', titresim: false });
       api.titret(T.batti);
+      sars(kok, 11, 700);
     });
     return;
   }
@@ -536,8 +558,11 @@ function efektler(kok, g, api, yeniler) {
   if (!deniz) return;
   if (o.ad === 'sonar') { sahne.sonar(deniz, { hucreler: sonarAlani(o.merkez, g.N).map(h => kareEl(deniz, h)), sayi: o.sayi, titresim: false }); api.titret(T.sonar); return; }
   const kare = kareEl(deniz, o.hucre);
+  if (o.isabet && o.hedef === ben) alarm(kok);
+  if (o.isabet) sars(kok, o.batan ? 12 : o.hedef === ben ? 10 : 7, o.batan ? 760 : 460);
   if (o.batan) {
     const b = g.denizler[o.hedef].batanlar.find(x => x.gemiId === o.batan);
+    deniz.querySelectorAll('.gemi.batmis')[g.denizler[o.hedef].batanlar.indexOf(b)]?.classList.add('batiyor');
     sahne.batma(deniz, { hucreler: b.hucreler.map(h => kareEl(deniz, h)), metin: `${gemiAdi(g, o.batan).toLocaleUpperCase('tr')} BATTI!`, titresim: false });
     api.titret(T.batti);
   } else if (o.isabet) { sahne.patlama(kare, { izgara: deniz, titresim: false }); api.titret(T.isabet); }

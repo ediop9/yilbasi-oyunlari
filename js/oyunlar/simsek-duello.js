@@ -212,7 +212,7 @@ function olcumBirak() {
 }
 
 function olcumKur(kok, g, api) {
-  const o = { adim: g.adim, canli: true, basladi: false, saatler: [], el: e('div', { sinif: 'sd-olcum' }) };
+  const o = { adim: g.adim, canli: true, basladi: false, saatler: [], el: e('div', { sinif: 'sd-olcum', 'data-sahne': g.tur.id }) };
   const sonra = (ms, is) => { const s = setTimeout(() => { if (o.canli) is(); }, ms); o.saatler.push(s); return s; };
   // Uyaran ekrana gerçekten çizildikten sonraki kare anı.
   const cizilince = is => requestAnimationFrame(() => requestAnimationFrame(t => { if (o.canli) is(t); }));
@@ -258,7 +258,7 @@ const gosterge = (yazi, ek = '') => e('p', { sinif: `sd-gosterge ${ek}`, metin: 
 const OYNAT = {
   havaiFisek({ alan, t, veri, sonra, cizilince, bitti }) {
     let patladi = false, bas = null;
-    alan.append(e('div', { sinif: 'sd-gok' }, e('span', { sinif: 'sd-fisek', 'aria-hidden': 'true', metin: '🎆' }), e('strong', { sinif: 'sd-buyuk', metin: 'Bekle…' })));
+    alan.append(e('div', { sinif: 'sd-gok' }, e('span', { sinif: 'sd-fisek', 'aria-hidden': 'true' }), e('strong', { sinif: 'sd-buyuk', metin: 'Bekle…' })));
     dokun(alan, an => {
       if (!patladi || bas === null || an - bas < t.enAzTepkiMs) return bitti('erken');
       if (an - bas > t.sinirMs) return bitti('sure');
@@ -397,7 +397,7 @@ function ampuller(g, api) {
 }
 function puanTablosu(g, api) {
   const sira = api.adlar.map((ad, p) => ({ ad, p })).sort((a, b) => g.puan[b.p] - g.puan[a.p] || a.p - b.p);
-  return e('div', { sinif: 'sd-puanlar' }, sira.map(({ ad, p }) => e('span', { sinif: `sd-puan ${p === api.ben ? 'ben' : ''} ${g.cekildi[p] ? 'soluk' : ''}` },
+  return e('div', { sinif: `sd-puanlar ${sira.length === 2 ? 'sd-iki' : ''}` }, sira.map(({ ad, p }) => e('span', { sinif: `sd-puan ${p === api.ben ? 'ben' : ''} ${g.cekildi[p] ? 'soluk' : ''}` },
     e('b', { metin: p === api.ben ? 'Sen' : ad }), e('strong', { metin: g.puan[p] }))));
 }
 
@@ -411,9 +411,9 @@ function hazirDe(api) {
 function hazirlikCiz(g, api) {
   const oynar = g.katilan.includes(api.ben), bekle = g.katilan.filter(p => !g.hazir[p] && p !== api.ben);
   return [ampuller(g, api),
-    e('div', { sinif: 'kart sd-tur-kart' },
-      e('span', { sinif: 'soluk', metin: g.uzatma ? `Uzatma ${g.uzatma}` : `Tur ${g.turNo} / ${g.turSayisi}` }),
-      e('span', { sinif: 'sd-tur-simge', 'aria-hidden': 'true', metin: SIMGE[g.tur.id] }), e('h2', { sinif: 'baslik', metin: g.tur.ad }),
+    e('div', { sinif: 'kart sd-tur-kart sd-tabela' },
+      e('span', { sinif: 'sd-tur-no', metin: g.uzatma ? `Uzatma ${g.uzatma}` : `Tur ${g.turNo} / ${g.turSayisi}` }),
+      neon(g.tur.id, 'sd-tur-simge'), e('h2', { sinif: 'baslik', metin: g.tur.ad }),
       e('p', { sinif: 'orta', metin: g.tur.yonerge }),
       g.uzatma ? e('p', { sinif: 'orta', metin: 'Eşitlik! Bu dokunuş kazananı belirler.' }) : g.turNo === g.turSayisi ? e('p', { sinif: 'rozet sd-son', metin: api.oyuncuSayisi === 2 ? `SON TUR: ${g.sonTurPuani} PUAN` : 'SON TUR: PUANLAR İKİ KATI' }) : null,
       g.yarida ? e('p', { sinif: 'uyari orta', metin: 'Tur yarıda kaldı, yeni bulmacayla yeniden oynanıyor.' }) : null),
@@ -427,7 +427,7 @@ function bekleCiz(g, api) {
   const kayit = kayitAl(api, g.adim), derece = g.derecem ?? kayit?.derece, oynar = g.katilan.includes(api.ben);
   const biten = g.katilan.filter(p => g.bitirdi[p]).length, kalan = g.katilan.filter(p => !g.bitirdi[p] && p !== api.ben);
   return [ampuller(g, api), e('div', { sinif: 'kart sd-tur-kart' },
-    e('span', { sinif: 'sd-tur-simge', 'aria-hidden': 'true', metin: SIMGE[g.tur.id] }),
+    neon(g.tur.id, 'sd-tur-simge'),
     e('h2', { sinif: 'baslik', metin: !oynar ? 'Uzatma oynanıyor' : derece ? 'Bitti!' : 'Tur yarıda kaldı' }),
     derece ? e('p', { sinif: 'sd-derecem', metin: dereceYaz(derece, g.tur.id, g.adimSayisi, true) }) : null,
     e('p', { sinif: 'orta soluk', role: 'status', metin: api.oyuncuSayisi === 2 ? (kalan.length ? `${api.adlar[kalan[0]]} bekleniyor…` : 'Sonuç geliyor…') : `${biten} / ${g.katilan.length} tamamladı` })),
@@ -451,7 +451,7 @@ function sonucCiz(g, api) {
   };
   const bekleyen = adlar.filter((_, p) => !g.cekildi[p] && !g.hazir[p] && p !== ben);
   return [ampuller(g, api), e('h2', { sinif: 'baslik orta', role: 'status', metin: baslik + (pay && ilk.includes(ben) ? ` +${pay}` : '') }),
-    e('p', { sinif: 'orta soluk', metin: `${SIMGE[son.tur]} ${g.tur.ad}` }), e('ol', { sinif: 'sd-sonuc' }, hepsi.map(satir)), puanTablosu(g, api),
+    e('p', { sinif: 'sd-tur-adi' }, neon(son.tur, 'sd-kucuk-simge'), g.tur.ad), e('ol', { sinif: 'sd-sonuc' }, hepsi.map(satir)), puanTablosu(g, api),
     hazirMi(g, api) ? e('p', { sinif: 'orta soluk nabiz', metin: bekleyen.length ? `${bekleyen.join(', ')} bekleniyor…` : 'Devam ediliyor…' })
       : dugme(g.sonMu ? 'Sonucu Gör' : g.turNo === g.turSayisi ? 'Devam' : 'Sonraki Tur', () => hazirDe(api), 'dugme-ana genis')];
 }
@@ -460,11 +460,14 @@ function bittiCiz(g, api) {
   const { adlar, ben } = api;
   let hizli = null;
   for (const t of g.turlar) if (t.tur === 'havaiFisek') t.derece.forEach((x, p) => { if (x?.gecerli && (!hizli || x.puanMs < hizli.ms)) hizli = { p, ms: x.puanMs }; });
-  return [ampuller(g, api), hizli ? e('p', { sinif: 'kart orta', metin: `🎆 En hızlı dokunuş: ${hizli.p === ben ? 'Sen' : adlar[hizli.p]}, ${sn(hizli.ms, 3)}` }) : null,
-    e('ul', { sinif: 'sd-ozet' }, g.turlar.map(t => e('li', {}, e('span', { metin: t.uzatma ? `U${t.uzatma}` : t.turNo }), e('span', { metin: `${SIMGE[t.tur]} ${g.turAdlari[t.tur]}` }),
+  return [ampuller(g, api), hizli ? e('p', { sinif: 'kart orta', metin: `⚡ En hızlı dokunuş: ${hizli.p === ben ? 'Sen' : adlar[hizli.p]}, ${sn(hizli.ms, 3)}` }) : null,
+    e('ul', { sinif: 'sd-ozet' }, g.turlar.map(t => e('li', {}, e('span', { metin: t.uzatma ? `U${t.uzatma}` : t.turNo }), e('span', { sinif: 'sd-tur-adi' }, neon(t.tur, 'sd-kucuk-simge'), g.turAdlari[t.tur]),
       e('b', { metin: t.gruplar[0] ? t.gruplar[0].map(p => (p === ben ? 'Sen' : adlar[p])).join(', ') : 'Kimse' }))))];
 }
-const SIMGE = { havaiFisek: '🎆', farkliyiBul: '🔍', sirala: '🔢', isikSirasi: '💡', tamZamaninda: '⏱️' };
+const NEON = { havaiFisek: 'fisek', farkliyiBul: 'bul', sirala: 'sirala', isikSirasi: 'isik', tamZamaninda: 'saat' };
+const neon = (tur, sinif) => e('img', { sinif, src: `./gorsel/neon-${NEON[tur]}.svg`, alt: '', draggable: 'false' });
+// Sahnenin sabit parçaları: ışık huzmeleri ve perspektif zemin. Ölçüm sırasında ekranda değildir.
+const dekor = () => e('div', { sinif: 'sd-dekor', 'aria-hidden': 'true' }, e('i', { sinif: 'sd-huzme' }), e('i', { sinif: 'sd-huzme sd-sag' }), e('i', { sinif: 'sd-zemin' }));
 
 const modul = {
   id: 'simsek-duello', ad: 'Şimşek Düello', emoji: '⚡', ozet: 'Yedi hızlı turda refleksini ve dikkatini yarıştır.',
@@ -553,7 +556,9 @@ const modul = {
     if (olculecek) { olcumKur(kok, g, api); return; }
     const yeniler = api.yeniOlaylar(g.olaylar);
     const l = g.asama === 'hazirlik' ? hazirlikCiz(g, api) : g.asama === 'oyna' ? bekleCiz(g, api) : g.asama === 'sonuc' ? sonucCiz(g, api) : bittiCiz(g, api);
-    kok.replaceChildren(...l.filter(Boolean));
+    kok.dataset.sahne = g.asama === 'bitti' ? 'final' : (g.asama === 'sonuc' ? g.turlar.at(-1).tur : g.tur.id);
+    if (yerel.yanan !== g.adim && g.asama === 'hazirlik') { yerel.yanan = g.adim; kok.classList.add('sd-yaniyor'); setTimeout(() => kok.classList.remove('sd-yaniyor'), 1200); }
+    kok.replaceChildren(dekor(), ...l.filter(Boolean));
     const o = g.asama === 'sonuc' && yeniler.find(x => x.ad === 'sonuc');
     if (!o) return;
     kok.querySelector('.sd-sonuc')?.classList.add('sd-yeni');
