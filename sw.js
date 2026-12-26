@@ -3,7 +3,7 @@
 // localhost'ta: önce ağ, böylece geliştirirken hep son dosya görünür (?yayin=1 ile yayındaki gibi).
 // Aşağıdaki bölümü araclar/yayin-hazirla.ps1 yazar; elle değiştirme.
 // <liste>
-const SURUM = 'fc0b3ef64c88';
+const SURUM = '4e156ee688dc';
 const DOSYALAR = {
   './': '47f377b66306fb71',
   './css/masa.css': '959b0b8fb3d72da0',
@@ -161,11 +161,12 @@ const DOSYALAR = {
   './gorsel/zemin-studyo.svg': 'f7b6cd5c01df2a49',
   './js/cekirdek/ag.js': 'b411076e1bf00023',
   './js/cekirdek/aktarma-mikrofon.js': 'b0981131ac2d975e',
-  './js/cekirdek/aktarma.js': '4307764fa2550934',
-  './js/cekirdek/arayuz.js': 'd6d50ec4ec004325',
+  './js/cekirdek/aktarma.js': 'c6f6dab310b3adb1',
+  './js/cekirdek/arayuz.js': 'cbf576402ab07b2c',
   './js/cekirdek/botlar.js': '12313387f53016f7',
   './js/cekirdek/efekt.js': 'e7c4e1afb8d37700',
-  './js/cekirdek/konusma.js': '4c0b872a2d5da0ea',
+  './js/cekirdek/guclendir.js': 'b1ea2f7bb5422f1e',
+  './js/cekirdek/konusma.js': 'fadab8bdf2adb0da',
   './js/cekirdek/kripto.js': '3aa1a051d1701c1b',
   './js/cekirdek/masa.js': '65517783ae7e5b37',
   './js/cekirdek/oda.js': 'dc32adde73b65b0f',
@@ -173,8 +174,8 @@ const DOSYALAR = {
   './js/cekirdek/oyunlar.js': '0be0cca0b054739c',
   './js/cekirdek/sahne.js': '27996465a6900099',
   './js/cekirdek/ses.js': '38d4eae6f7dafc94',
-  './js/cekirdek/surum.js': 'ff7adf9dabf69bc0',
-  './js/cekirdek/uygulama.js': '4b121ad4f085dcc1',
+  './js/cekirdek/surum.js': 'e63bc5f8371e3b81',
+  './js/cekirdek/uygulama.js': '8852e54a39739501',
   './js/oyunlar/amiral-batti.js': '19b8a0219b5a1b37',
   './js/oyunlar/anlatma-motoru.js': '13fd641aac12981b',
   './js/oyunlar/anlatma-yazili.js': '3a18ac965e7b0525',
