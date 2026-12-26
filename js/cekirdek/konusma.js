@@ -16,7 +16,7 @@ const topla = pc => new Promise(t => {
 });
 
 export class Konusma {
-  // s: {buz: [iceServers], ben() -> pid, kisiler() -> bot olmayanların pid listesi, yolla(hedef | '', ileti), degisti(), katildi(pid), uzaktan('kapatti' | 'acti' | 'iste', pid), sessizler: [pid], sakla(liste)}
+  // s: {buz: [iceServers], ben() -> pid, kisiler() -> bot olmayanların pid listesi, yolla(hedef | '', ileti), degisti(), katildi(pid), uzaktan('kapatti' | 'acti' | 'iste', pid), sessizler: [pid], sakla(liste), kulaklik: true | false | null (seçilmedi), kulaklikSakla(acik)}
   constructor(s) {
     Object.assign(this, s);
     this.oturum = null;               // konuşmadaysak rastgele kimlik
@@ -28,16 +28,74 @@ export class Konusma {
   }
   get icinde() { return !!this.oturum; }
 
+  // Android, yankı önlemeli mikrofon açılınca arama kipine geçer ve sesi Bluetooth kulaklığa değil telefona verir.
+  // Kulaklıkta yankı olmaz: işlemesiz mikrofon istenir, telefon müzik kipinde kalır, ses kulaklıktan çıkar.
+  _mikAl() {
+    const i = !this.kulaklik;
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: i, noiseSuppression: i, autoGainControl: i } });
+  }
+  async _kulaklikVar() {
+    try { return (await navigator.mediaDevices.enumerateDevices()).some(c => c.kind !== 'videoinput' && /bluetooth|wired|usb head/i.test(c.label)); } catch { return false; }
+  }
+  _mikKoy(m) {
+    this.mik = m;
+    const t = m.getAudioTracks()[0];
+    t.enabled = this.mikAcik;
+    t.addEventListener('ended', () => { if (this.mik === m) this.ayril(); });
+  }
+  // Konuşma sürerken de değişir: mikrofon ve hoparlör yeni kipte yeniden açılır, bağlantı kopmaz.
+  async kulaklikSec(acik) {
+    if (this.isteniyor || !!this.kulaklik === acik) return;
+    this.kulaklik = acik;
+    this.kulaklikSakla(acik);
+    if (!this.icinde) { this._bildir(); return; }
+    this.isteniyor = true;
+    const oturum = this.oturum, no = this.aktarma?.no ?? 0;
+    try {
+      this.aktarma?.kapat();
+      this.aktarma = null;
+      for (const e of this.esler.values()) if (e.ses) { e.ses.pause(); e.ses.srcObject = null; }
+      this.mik.getTracks().forEach(t => t.stop());
+      await new Promise(t => setTimeout(t, 400));
+      const m = await this._mikAl();
+      if (this.oturum !== oturum) { m.getTracks().forEach(t => t.stop()); return; }
+      this._mikKoy(m);
+      this.sesNo = no;
+      for (const e of this.esler.values()) {
+        for (const g of e.pc?.getSenders() ?? []) g.replaceTrack(m.getAudioTracks()[0]).catch(h => console.warn('Mikrofon değişmedi', h));
+        if (e.iz) this._sesAc(e, e.iz);
+      }
+    } catch (h) { if (this.oturum === oturum) this.ayril(); throw h; }
+    finally { this.isteniyor = false; this._bildir(); }
+  }
+  _sesAc(e, iz) {
+    const a = new Audio();
+    a.autoplay = true;
+    a.muted = this.sessiz.has(e.pid);
+    a.srcObject = new MediaStream([iz]);
+    a.play().catch(() => { /* ses gelince kendiliğinden başlar */ });
+    e.ses = a; e.iz = iz;
+  }
+  _aktarmaAc() {
+    if (this.aktarma || this.isteniyor) return;
+    this.aktarma = new Aktarma(this.mik, x => this._sesYolla(x), this.sesNo ?? 0);
+  }
+
   async katil() {
     if (this.icinde || this.isteniyor) return;
     this.isteniyor = true;
     try {
-      const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      let m = await this._mikAl();
+      if (this.kulaklik === null && await this._kulaklikVar()) {      // aygıt adları ancak izin verilince görünür
+        this.kulaklik = true;
+        m.getTracks().forEach(t => t.stop());
+        m = await this._mikAl();
+      }
       if (this.kapali) { m.getTracks().forEach(t => t.stop()); return; }
-      this.mik = m;
       this.mikAcik = true;
-      m.getAudioTracks()[0].addEventListener('ended', () => { if (this.mik === m) this.ayril(); });
+      this._mikKoy(m);
       this.oturum = kimlik(12);
+      this.sesNo = 0;
       for (const e of this.esler.values()) Object.assign(e, { deneme: 0, sonraki: 0, ilk: simdi() });
       this._varim('');
     } finally { this.isteniyor = false; this._bildir(); }
@@ -101,7 +159,7 @@ export class Konusma {
   mikKapali(pid) { return this.esler.get(pid)?.mik === false; }
 
   _bildir() {
-    const iz = JSON.stringify([this.oturum, this.mikAcik, [...this.sessiz], [...this.esler.keys()].map(p => [p, this.durum(p), this.mikKapali(p)])]);
+    const iz = JSON.stringify([this.oturum, this.mikAcik, this.kulaklik, [...this.sessiz], [...this.esler.keys()].map(p => [p, this.durum(p), this.mikKapali(p)])]);
     if (iz === this.iz || this.kapali) return;
     this.iz = iz;
     this.degisti();
@@ -115,7 +173,7 @@ export class Konusma {
       e.yedek = this.icinde && e.akt && aktarmaVar() && !this.aktarma?.bozuk && e.pc?.connectionState !== 'connected' && (e.deneme > 0 || an - e.ilk > YEDEK_MS);
       if (e.yedek) gerekli = true;
     }
-    if (gerekli && !this.aktarma) this.aktarma = new Aktarma(this.mik, x => this._sesYolla(x));
+    if (gerekli) this._aktarmaAc();
     if (this.aktarma) { this.aktarma.gerekli = gerekli && this.mikAcik; if (gerekli) this.aktarma.uyandir(); }
   }
   _sesYolla(x) {
@@ -128,8 +186,8 @@ export class Konusma {
     if (!this.icinde || e?.oturum !== o.o || !aktarmaVar()) return;
     e.an = simdi();
     if (e.pc?.connectionState === 'connected' || this.sessiz.has(pid)) return;
-    this.aktarma ??= new Aktarma(this.mik, x => this._sesYolla(x));
-    this.aktarma.cal(pid, o.i, o.p);
+    this._aktarmaAc();
+    this.aktarma?.cal(pid, o.i, o.p);
   }
 
   _es(pid, oturum) {
@@ -168,12 +226,7 @@ export class Konusma {
     for (const t of this.mik.getAudioTracks()) pc.addTrack(t, this.mik);
     pc.addEventListener('track', o => {
       if (e.pc !== pc || o.track.kind !== 'audio') return;
-      const a = new Audio();
-      a.autoplay = true;
-      a.muted = this.sessiz.has(e.pid);
-      a.srcObject = new MediaStream([o.track]);
-      a.play().catch(() => { /* ses gelince kendiliğinden başlar */ });
-      e.ses = a;
+      this._sesAc(e, o.track);
     });
     pc.addEventListener('connectionstatechange', () => {
       if (e.pc !== pc) return;
@@ -186,7 +239,7 @@ export class Konusma {
   _kes(e) {
     e.pc?.close();
     if (e.ses) { e.ses.pause(); e.ses.srcObject = null; }
-    e.pc = null; e.ses = null; e.ileti = null;
+    e.pc = null; e.ses = null; e.iz = null; e.ileti = null;
   }
   _gonder(e) { e.sonYolla = simdi(); this.yolla(e.pid, e.ileti); }
 

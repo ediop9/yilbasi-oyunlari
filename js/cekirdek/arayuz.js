@@ -177,6 +177,9 @@ export function konusmaPenceresi(s, tazele) {
     govde.replaceChildren(...[
       k.icinde ? dugme(k.mikAcik ? '🎙️ Mikrofonum Açık' : '🚫 Mikrofonum Kapalı', () => k.mikrofon(!k.mikAcik), 'genis' + (k.mikAcik ? ' secili' : ''), { 'aria-pressed': String(k.mikAcik) })
         : dugme('🎙️ Konuşmaya Katıl', s.katil, 'dugme-ana genis'),
+      e('div', { sinif: 'satir', role: 'group', 'aria-label': 'Ses nereden gelsin?' }, [[false, '📱 Telefon'], [true, '🎧 Kulaklık']].map(([d, yazi]) =>
+        dugme(yazi, () => s.kulaklik(d), !!k.kulaklik === d ? 'secili' : '', { 'aria-pressed': String(!!k.kulaklik === d) }))),
+      e('p', { sinif: 'soluk kucuk', metin: k.kulaklik ? 'Ses kulaklıktan gelir, sesin telefonun mikrofonundan alınır. Kulaklık takılı değilse “Telefon”u seç, yoksa ses çınlar.' : 'Kulaklık takılıysa “Kulaklık”ı seç.' }),
       e('ul', { sinif: 'kisiler konusanlar' }, digerleri.map((x, i) => {
         const sus = k.sessiz.has(x.pid), orada = durumlar[i] !== 'yok', mik = orada && !k.mikKapali(x.pid);
         return e('li', { sinif: durumlar[i] === 'yok' ? 'uzakta' : '' },

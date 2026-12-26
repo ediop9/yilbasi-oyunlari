@@ -176,6 +176,7 @@ function konusmaKur(o) {
     katildi: pid => ar.bildir(`🎙️ ${o.g.kisiler.find(x => x.pid === pid)?.ad} sesli konuşmada`),
     uzaktan: (ne, pid) => mikUzaktan(ne, o.g?.kisiler.find(x => x.pid === pid)?.ad ?? 'Bir oyuncu'),
     sessizler: eski?.kod === o.kod && Array.isArray(eski.l) ? eski.l : [], sakla: l => depo.koy('sessiz', { kod: o.kod, l }),
+    kulaklik: depo.al('kulaklik') ?? null, kulaklikSakla: x => depo.koy('kulaklik', x),
   });
 }
 // Başka bir oyuncu bu telefonun mikrofonuna dokundu.
@@ -189,15 +190,16 @@ async function mikUzaktan(ne, ad) {
   mikSoru = false; sonMikSoru = performance.now();
 }
 function konusmaBirak() { konusma?.kapat(); konusma = null; }
-async function konusKatil() {
-  try { await konusma?.katil(); } catch (h) {
+const konusKatil = () => mikDene(() => konusma?.katil()), kulaklikSec = x => mikDene(() => konusma?.kulaklikSec(x));
+async function mikDene(is) {
+  try { await is(); } catch (h) {
     ar.bildir(h?.name === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Chrome’da bu sitenin izinlerinden mikrofonu açabilirsin.' : 'Mikrofon açılamadı. Başka bir uygulama ya da arama kullanıyor olabilir.');
   }
 }
 function konusPenceresi() {
   if (!konusma) { ar.bildir('Bu tarayıcıda sesli konuşma yok. Güncel Chrome ile dene.'); return; }
   ar.konusmaPenceresi({
-    k: () => konusma, g: () => oda?.g, katil: konusKatil,
+    k: () => konusma, g: () => oda?.g, katil: konusKatil, kulaklik: kulaklikSec,
   }, f => { konusTazele = f; });
 }
 // Düğmeler ekranla birlikte yeniden kurulduğu için durumları hep buradan yazılır.

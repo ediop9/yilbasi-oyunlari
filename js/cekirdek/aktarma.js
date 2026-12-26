@@ -8,8 +8,8 @@ export const aktarmaVar = () => !!(window.AudioEncoder && window.AudioDecoder &&
 
 export class Aktarma {
   // mik: MediaStream, yolla({i, p}): i ilk karenin sırası, p sıkıştırılmış kareler
-  constructor(mik, yolla) {
-    Object.assign(this, { mik, yolla, gerekli: false, no: 0, sonSes: -Infinity, paket: [], calanlar: new Map() });
+  constructor(mik, yolla, no = 0) {
+    Object.assign(this, { mik, yolla, gerekli: false, no, sonSes: -Infinity, paket: [], calanlar: new Map() });
     this.ctx = new AudioContext({ sampleRate: HIZ, latencyHint: 'interactive' });
     this.hazir = this._kur().catch(h => { console.warn('Yedek ses yolu kurulamadı', h); this.bozuk = true; });
   }
