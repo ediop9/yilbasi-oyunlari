@@ -5,6 +5,7 @@ import { oyunlariYukle, efektYukle } from './oyunlar.js';
 import { sunucuCokert } from './ag.js';
 import * as ar from './arayuz.js';
 import * as sahne from './sahne.js';
+import * as ses from './ses.js';
 
 const { e, dugme } = ar;
 const uyg = document.getElementById('uyg'), serit = document.getElementById('serit');
@@ -30,8 +31,8 @@ let ayar, oda = null, oyunlar = new Map(), efekt = {}, davet = null, uyku = null
 let sonIstek = -Infinity;
 let siraVardi = false, bittiGorulen = '', sonDokunma = performance.now(), seritSaati = null, odaTazele = null;
 
-function ayarOku() { ayar = { ad: '', titresim: true, hareketAz: false, ...(depo.al('ayar') ?? {}) }; hareketUygula(); }
-function ayarYaz(y) { Object.assign(ayar, y); depo.koy('ayar', ayar); hareketUygula(); }
+function ayarOku() { ayar = { ad: '', titresim: true, hareketAz: false, sesDuzeyi: 70, ortamDuzeyi: 70, ...(depo.al('ayar') ?? {}) }; hareketUygula(); ses.ayarla(ayar); }
+function ayarYaz(y) { Object.assign(ayar, y); depo.koy('ayar', ayar); hareketUygula(); ses.ayarla(ayar); }
 function hareketUygula() {
   document.documentElement.classList.toggle('hareket-az', !!ayar.hareketAz || azHareket.matches);
   sahne.hareketiAzalt(!!ayar.hareketAz);
@@ -290,6 +291,7 @@ function oyunuBirak() {
   try { calisan.oyun.kapat?.(); } catch (h) { console.error('kapat hatası', h); }
   sahne.durHepsi();
   efekt.temizle();
+  ses.ortam(null);
   calisan = null; kok = null; siraVardi = false;
   uykuBirak();
   document.body.classList.remove('macta');
@@ -312,6 +314,7 @@ function macCiz(g, kurucu, kapida) {
       calisan.kopan, calisan.ust, kok, calisan.alt));
     scrollTo(0, 0);
     oyunSahnesi(k.oyun.sahne);
+    ses.ortam(mac.g.bitti ? null : k.oyun.sahne);
     sahne.gecis(uyg.firstElementChild, { tur: 'kar' });
     document.body.classList.add('macta');
     uykuAl();
@@ -325,7 +328,7 @@ function macCiz(g, kurucu, kapida) {
 
   const sende = mac.g.siraSende === true && !mac.g.bitti;
   kok.classList.toggle('sira-sende', sende);
-  if (sende && !siraVardi) { sonDokunma = performance.now(); if (!ilkCizim) titret(TITRE.sira); }
+  if (sende && !siraVardi) { sonDokunma = performance.now(); if (!ilkCizim) { titret(TITRE.sira); if (ses.ortamda()) ses.cal('can', { gec: 1500, guc: 0.8 }); else ses.cal('sira'); } }
   siraVardi = sende;
 
   if (mac.g.bitti) {
@@ -335,6 +338,7 @@ function macCiz(g, kurucu, kapida) {
     if (bittiGorulen !== mac.macId) {
       bittiGorulen = mac.macId;
       oyunSahnesi(k.oyun.sahne, 'son');
+      setTimeout(() => { if (calisan?.macId === mac.macId) ses.ortam(null); }, 1500);
       scrollTo(0, 0);
       if (!oda.atla && !mac.g.bitti.gecersiz) {
         const b = mac.g.bitti, sakin = b.ortak || !b.kazananlar?.length || b.kazananlar.length === mac.adlar.length;
@@ -435,9 +439,12 @@ function oyunMenusu(o) {
 function ayarlarAc() {
   if (!oda) return;
   ar.ayarPenceresi({
-    kurucu: oda.rol === 0, ad: ayar.ad, titresim: ayar.titresim, hareketAz: ayar.hareketAz,
+    kurucu: oda.rol === 0, ad: ayar.ad, titresim: ayar.titresim, hareketAz: ayar.hareketAz, ses: ayar.sesDuzeyi, ortam: ayar.ortamDuzeyi,
     adDegis: a => { const ad = adDuzelt(a); if (ad) { ayarYaz({ ad }); oda?.adDegistir(ad); } return ayar.ad; },
     titresimDegis: titresim => ayarYaz({ titresim }), hareketDegis: hareketAz => ayarYaz({ hareketAz }),
+    // Parmak kalkınca örnek ses çalar ki düzey duyulsun.
+    sesDegis: (x, son) => { ayarYaz({ sesDuzeyi: x }); if (son) ses.cal(ses.ortamda() ? 'top' : 'dogru'); },
+    ortamDegis: (x, son) => { ayarYaz({ ortamDuzeyi: x }); if (son && !ses.ortamda()) ses.cal('uzakTop', { guc: x / 70 }); },
     skorSifirla: () => cek({ tip: 'skorSifirla' }), odaKapat: odayiKapat, hepsiniSil,
   });
 }

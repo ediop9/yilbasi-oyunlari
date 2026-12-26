@@ -33,7 +33,7 @@ export function onayla(soru, evet, hayir = 'Vazgeç') {
   return new Promise(t => {
     let yanit = false;
     const d = pencere(soru, kapat => [
-      e('div', { sinif: 'satir' }, dugme(hayir, kapat), dugme(evet, () => { yanit = true; kapat(); }, 'dugme-tehlike')),
+      e('div', { sinif: 'satir' }, dugme(hayir, kapat), dugme(evet, () => { yanit = true; kapat(); t(true); }, 'dugme-tehlike')),
     ], { kapatYazi: null });
     d.addEventListener('close', () => t(yanit));
   });
@@ -275,8 +275,18 @@ export function ayarPenceresi(s) {
     k.addEventListener('change', () => degis(k.checked));
     return e('label', { sinif: 'anahtar' }, e('span', { metin: yazi }), k);
   };
+  const duzey = (yazi, deger, degis) => {
+    const yaz = v => (v ? `%${v}` : 'Kapalı'), b = e('b', { metin: yaz(deger) });
+    const k = e('input', { type: 'range', min: 0, max: 100, step: 5, 'aria-label': yazi });
+    k.value = deger;
+    k.addEventListener('input', () => { b.textContent = yaz(Number(k.value)); degis(Number(k.value), false); });
+    k.addEventListener('change', () => degis(Number(k.value), true));
+    return e('label', { sinif: 'anahtar duzey' }, e('span', { metin: yazi }), b, k);
+  };
   return pencere('Ayarlar', kapat => [
     e('label', { for: 'ayar-ad', metin: 'Adın' }), adKutu,
+    duzey('Ses düzeyi', s.ses, s.sesDegis),
+    duzey('Arka plan sesi (deniz, rüzgâr)', s.ortam, s.ortamDegis),
     anahtar('Titreşim', s.titresim, s.titresimDegis),
     anahtar('Hareketi azalt', s.hareketAz, s.hareketDegis),
     s.kurucu ? dugme('Skoru Sıfırla', async () => { if (await onayla('Gece skoru sıfırlansın mı?', 'Sıfırla')) s.skorSifirla(); }, 'genis') : null,

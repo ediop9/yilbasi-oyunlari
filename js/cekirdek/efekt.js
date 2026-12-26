@@ -1,6 +1,7 @@
 // Ortak görsel efektler. Tek canvas, en çok 150 parçacık, dış dosya yok.
 // Efektler hiçbir zaman oyunu bekletmez ve dokunmayı engellemez.
 
+import { cal } from './ses.js';
 const EN_COK = 150;
 const RENKLER = ['#f5c542', '#e5484d', '#4cc38a', '#5aa9ff', '#ffffff', '#ff9f43', '#c084fc'];
 const azaltSorgu = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -182,6 +183,7 @@ export function konfeti(secenek = {}) {
 }
 
 export function havaiFisek(secenek = {}) {
+  for (let n = 0; n < 3; n++) cal('havai', { gec: n * 520, guc: 0.8, pan: (n - 1) * 0.5, sapma: 0.12 });
   if (azalt()) { sadeParlama(); return; }
   if (!hazirla()) return;
   const patlama = Math.min(secenek.adet || 5, 8);
@@ -228,6 +230,7 @@ export function parcacik(x, y, secenek = {}) {
 
 // Altın paraları bir noktadan ötekine kavisle uçurur.
 export function paraUcur(x1, y1, x2, y2, adet = 8) {
+  cal('para');
   if (azalt() || !hazirla()) return;
   for (let i = 0; i < Math.min(adet, 12); i++) {
     ekle({
@@ -246,6 +249,7 @@ export function salla(el, genlik = 7) {
 
 // ortada: kart yan durduğunda çağrılır; içerik o anda değiştirilebilir (isteğe bağlı).
 export function cevir(el, ortada) {
+  cal('kart');
   if (azalt()) {
     if (ortada) ortada();
     return canlandir(el, [{ opacity: 0 }, { opacity: 1 }], 150);
@@ -306,6 +310,7 @@ export function sayac(el, kalanMs, alindi, durdu = false) {
       el.textContent = yazi;
       const az = k <= 10000;
       el.classList.toggle('az', az);
+      if (az && k > 0) cal('tik', { guc: k <= 3000 ? 1 : 0.6 });
       if (az && k > 0 && !azalt()) canlandir(el, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 260);
     }
     if (k <= 0) durdur();

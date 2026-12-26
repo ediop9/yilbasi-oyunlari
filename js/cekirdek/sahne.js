@@ -61,6 +61,13 @@ export const TITRESIM = {
   zar: [30], para: [20], ev: [35], iflas: [120], nabiz: [28, 90, 45]
 };
 
+import { cal } from './ses.js';
+// Efekt adı -> ses. mermi burada yok: Amiral Battı topu ve ıslığı kendi zamanlar.
+const SESLER = {
+  dogru: 'dogru', yanlis: 'yanlis', kartDustu: 'kart', kazandin: 'zafer', kaybettin: 'kayip', berabere: 'berabere', puan: 'puan',
+  damga: 'damga', suSicramasi: 'su', patlama: 'patlama', batma: 'batma', sonar: 'sonar', zarSalla: 'zarSalla', zar3b: 'zar', zarAc: 'kart',
+  zarKaybi: 'dus', kartKilitle: 'kilit', kartlariAc: 'kart', kimlikAc: 'kart', simsek: 'simsek', ibreKay: 'ibre', paraUc: 'para', evKur: 'ev', iflas: 'iflas',
+};
 const SVG = 'http://www.w3.org/2000/svg';
 const TAU = Math.PI * 2;
 const EN_COK_EFEKT = 12;
@@ -283,6 +290,7 @@ function oynat(ad, el, sure, s, kur, a = {}) {
   suren.add(i);
   document.documentElement.classList.add('sahne-efekt');
   titre(s.titresim === undefined ? a.titresim : s.titresim);
+  if (SESLER[ad] && s.ses !== false) cal(SESLER[ad]);
 
   let ms = sure;
   try {
@@ -718,6 +726,7 @@ export function geriSayim(el, s = {}) {
       const y = yap('sh-rakam', kap, String(adimlar[n]));
       if (String(adimlar[n]).length > 2) y.classList.add('sh-uzun');
       if (!sade) i.anim(y, [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)', offset: 0.25 }, { opacity: 1, transform: 'scale(1)', offset: 0.75 }, { opacity: 0, transform: 'scale(.8)' }], adimMs);
+      cal('sayim');
       if (n && s.titresim !== false) titre(s.titresim || TITRESIM.dokun);
       if (n + 1 < adimlar.length) i.sonra(adimMs, () => goster(n + 1));
     };
