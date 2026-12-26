@@ -22,28 +22,23 @@ const iptal = (no) => { clearTimeout(no); s.saatler.delete(no); };
 const isikta = (g) => (g.asama === 'SORU' || g.tahmin || (g.asama === 'SON_TAHMIN' && !g.yazan) ? g.sira : null);
 
 // Masayı görünüme eşitler, alttaki paneli gerekiyorsa yeniden kurar. kur(kap) paneli doldurur.
-// ust: masanın üstünde duracak öğe (Tahtalı'da raf); yan: masanın yanındaki öğe. Varsa masa sade hâlinde kalır.
-export function sahneCiz(kok, g, api, { rozet, imza, kur, ciz, ust = null, yan = null }) {
+// raf: Tahtalı'nın sahnesi { onum, zemin, duzen, yukseklik }: kendi rafın masanın önünde durur, masa ve yerleşim oradan gelir.
+export function sahneCiz(kok, g, api, { rozet, imza, kur, ciz, raf = null }) {
   const veri = {
     oyuncular: g.aktif.flatMap((a, i) => (a ? [{
       koltuk: i, ad: api.adlar[i], karakter: g.karakter[i], bagli: api.bagli[i] !== false, kart: i === api.ben ? null : g.kart[i], rozet: rozet(i)
     }] : [])),
-    ben: api.ben, sira: isikta(g), ...(ust ? { boy: 500 } : {})
+    ben: api.ben, sira: isikta(g)
   };
   if (!s) {
     const yer = oge('div', 'bk-sahne-yer');
     const alan = oge('div', 'bk-sahne-alan');
     s = { yer, alan, kutu: oge('div', 'bk-sahne', yer, alan), masa: null, soz: null, sozSaati: 0, konduEl: null, acik: null, bekliyor: false, saatler: new Set(), yazan: new Map() };
   }
-  if (ust && !s.kutu.contains(ust)) { s.kutu.prepend(ust); s.yer.append(yan); s.kutu.classList.add('bt-sahne'); }
+  if (raf && !s.kutu.contains(raf.onum)) { s.yer.after(raf.onum); s.kutu.classList.add('bt-sahne'); s.balonMs = 1300; }
   if (s.kutu.parentNode !== kok || kok.childNodes.length !== 1) kok.replaceChildren(s.kutu);
   s.son = () => ciz(kok, g, api);
-  if (s.masa) s.masa.guncelle(veri);
-  else {
-    const masaYeri = ust ? oge('div', 'bt-masa') : s.yer;
-    if (ust) s.yer.prepend(masaYeri);
-    s.masa = sahneMasasi(masaYeri, veri);
-  }
+  if (s.masa) s.masa.guncelle(veri); else s.masa = sahneMasasi(s.yer, raf ? { ...veri, zemin: raf.zemin, duzen: raf.duzen, yukseklik: raf.yukseklik } : veri);
   if (s.acik !== null && g.kart[api.ben] === null) { s.acik = null; s.masa.kartVer(api.ben); } // yeni el
   tazele(s.alan, imza(), kur);
 
@@ -62,7 +57,7 @@ const digerleri = (g, o) => g.aktif.flatMap((a, i) => (a && i !== o ? [i] : []))
 
 function kaldir() {
   iptal(s.sozSaati);
-  s.sozSaati = sonra(BALON_MS, () => {
+  s.sozSaati = sonra(s.balonMs ?? BALON_MS, () => {
     s.masa.konus();
     for (let o = 0; o < 6; o++) s.masa.oy(o, null);
   });

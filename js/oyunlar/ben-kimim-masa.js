@@ -9,6 +9,7 @@ import {
 import {
   karakterSecici, kartDegistiBildir, kendiKartAcik, sahneAcilis, sahneBekleyis, sahneCevap, sahneCiz, sahneDagit, sahneHukum, sahneKapat, sahneKartVer, sahneKondu
 } from './ben-kimim-sahne.js';
+import { rafCiz, rafKapat, rafSahnesi, tahtaDagit, tahtaSay, tahtaTahmin } from './ben-kimim-tahta.js';
 import { botMu } from './anlatma-yazili.js';
 // ---------------------------------------------------------------- kartlar
 
@@ -148,10 +149,10 @@ const AYAR = {
 const kisiSay = (d) => d.aktif.length;
 const ariyor = (d, o) => d.aktif[o] && d.bulduTur[o] === null;
 
-export function masaYeni(ayar, ctx) {
+export function masaYeni(ayar, ctx, tahtali = false) {
   const n = ctx.oyuncuSayisi;
   const d = {
-    tur: 'masa', adim: 0, ayar, mod: null, askCikti: false, elNo: 1, elSayisi: ayar.hedef || AYAR.el[n], aktif: dizi(n, true),
+    tur: 'masa', tahtali, adim: 0, ayar, mod: null, askCikti: false, elNo: 1, elSayisi: ayar.hedef || AYAR.el[n], aktif: dizi(n, true),
     baslayan: ctx.baslayan % n, puan: dizi(n, 0), gorulen: [], hazir: [], hazirAn: null, bitis: null, olaylar: [], olayNo: 0, bitti: null
   };
   elKur(d, ctx);
@@ -159,7 +160,7 @@ export function masaYeni(ayar, ctx) {
 }
 
 function elKur(d, ctx) {
-  if (!kartDagit(d, ctx)) return false;
+  if (!(d.tahtali ? tahtaDagit(d, ctx) : kartDagit(d, ctx))) return false;
   const n = kisiSay(d);
   Object.assign(d, {
     asama: 'KART_KONTROL', bitis: ctx.simdi + AYAR.kontrolMs, elKisi: etkinler(d).length, sira: d.baslayan, turNo: 1, turdaOynayan: dizi(n, false),
@@ -321,6 +322,7 @@ function ilerlet(d, ctx) {
       return true;
     case 'SON_TAHMIN':
       if (!doldu && !beklenen(d, ctx).every((o) => !ariyor(d, o) || d.sonTahmin[o] !== null)) return false;
+      if (d.tahtali) { sonOySay(d, ctx); return true; } // raftan seçildi: yazım farkı olmaz, oylanmaz
       Object.assign(d, { asama: 'SON_OY', bitis: ctx.simdi + AYAR.sonOyMs, adim: d.adim + 1 });
       if (sonOyTamam(d, ctx)) sonOySay(d, ctx);
       return true;
@@ -344,6 +346,7 @@ export function masaHamle(eski, o, h, ctx) {
   const d = kopya(eski);
   const sirada = d.sira === o;
   const bitir = () => { ilerlet(d, ctx); return d; };
+  if (h.tip === 'tahtaSay') return tahtaSay(d, o, h);
   if (h.tip === 'hazir' || h.tip === 'hemenGec') {
     if ((d.asama !== 'KART_KONTROL' && d.asama !== 'EL_SONU') || !hazirKoy(d, o, h, ctx)) return null;
     if (h.tip === 'hazir' && d.asama === 'KART_KONTROL') olayEkle(d, 'kartKondu', { o });
@@ -352,7 +355,7 @@ export function masaHamle(eski, o, h, ctx) {
   switch (`${d.asama}:${h.tip}`) {
     case 'KART_KONTROL:kartDegistir': {
       // Sürüm denetimi: iki kişi aynı karta aynı anda basarsa tek değişim harcanır.
-      if (!Number.isInteger(h.hedef) || h.hedef === o || !d.aktif[h.hedef] || h.surum !== d.surum[h.hedef] || d.degisim[h.hedef] >= AYAR.degisim) return null;
+      if (d.tahtali || !Number.isInteger(h.hedef) || h.hedef === o || !d.aktif[h.hedef] || h.surum !== d.surum[h.hedef] || d.degisim[h.hedef] >= AYAR.degisim) return null;
       const yeni = kartCek(d, ctx);
       if (yeni === null) return null;
       d.kart[h.hedef] = yeni;
@@ -380,11 +383,12 @@ export function masaHamle(eski, o, h, ctx) {
     }
     case 'SORU:tahmin': {
       const metin = temizMetin(h.metin, 1, 60);
-      if (!sirada || d.oylama || !metin || !norm(metin)) return null;
+      if (!sirada || d.oylama || !metin || !norm(metin) || (d.tahtali && !d.tahta.includes(metin))) return null;
       d.tahmin = { metin, dogru: null, enAz: ctx.simdi + AYAR.bekleyisMs };
       d.bekleyenSoru = null;
       olayEkle(d, 'tahmin', { o });
       if (norm(metin) === norm(d.kart[o])) { bekle(d, ctx, true); return d; }
+      if (d.tahtali) { bekle(d, ctx, false); return d; }
       Object.assign(d, { asama: 'TAHMIN_OY', bitis: null, oylama: { tur: 'tahmin', oylar: dizi(kisiSay(d), null), ilk: null }, adim: d.adim + 1 });
       return d;
     }
@@ -397,7 +401,7 @@ export function masaHamle(eski, o, h, ctx) {
       return d;
     case 'SON_TAHMIN:sonTahmin': {
       const metin = h.metin === '' ? '' : temizMetin(h.metin, 1, 60);
-      if (!ariyor(d, o) || d.sonTahmin[o] !== null || metin === null) return null;
+      if (!ariyor(d, o) || d.sonTahmin[o] !== null || metin === null || (d.tahtali && metin && !d.tahta.includes(metin))) return null;
       d.sonTahmin[o] = metin;
       return bitir();
     }
@@ -456,6 +460,7 @@ export function masaGorunum(d, o, ctx) {
   };
   if (d.bitis !== null && !d.oylama) g.kalanMs = Math.max(0, d.bitis - ctx.simdi);
   if (d.tahmin && d.sira === o) g.kalanMs = Math.max(0, d.tahmin.enAz - ctx.simdi);
+  if (d.tahtali) Object.assign(g, { tahta: d.tahta, ayakta: d.ayakta });
   if (d.asama === 'KART_KONTROL') {
     g.surum = d.surum;
     g.degisim = d.degisim.map((x) => AYAR.degisim - x);
@@ -479,6 +484,8 @@ export function masaGorunum(d, o, ctx) {
 let sekme = null;
 let tahminAcik = false;
 let sonAdim = null;
+let sonCiz = null;
+let secim = null;        // Tahtalı: tahmin için dokunulan hayvan
 
 const otekiler = (g, api) => g.kart.flatMap((_, i) => (i !== api.ben && g.aktif[i] ? [i] : []));
 
@@ -497,7 +504,10 @@ function soruCiz(kap, g, api, yeniden) {
   if (bende) {
     if (g.ipucu) kap.append(kendiSoru(g));
     if (g.oy) kap.append(oge('div', 'oy-bekle', `Oylar geliyor… ${g.oy.sayi}/${g.oy.toplam}`));
-    else if (tahminAcik) {
+    else if (tahminAcik && g.tahta) {
+      kap.append(tahtaTahmin(api, secim, (metin) => ({ tip: 'tahmin', metin }), dugme('Vazgeç', '', () => { tahminAcik = false; secim = null; yeniden(); })),
+        oge('div', 'oy-not', 'Yanlış tahmin sıranı harcar.'));
+    } else if (tahminAcik) {
       const f = tahminFormu(api, dugme('Vazgeç', '', () => { tahminAcik = false; yeniden(); }));
       kap.append(f, oge('div', 'oy-not', 'Yanlış tahmin sıranı harcar.'));
       setTimeout(() => f.giris.focus(), 0);
@@ -529,11 +539,12 @@ function sonTahminCiz(kap, g, api) {
   kap.append(oge('div', 'oy-baslik oy-iri', 'Son tahmin!'), kucukSayacYeri());
   if (g.yazan[api.ben] && !g.yazdi[api.ben]) {
     kap.classList.add('bk-sonhak');
-    kap.append(kendiSoru(g), oge('div', 'oy-not', 'Kendini bulamayan herkes aynı anda yazıyor. Bilirsen 1 puan.'),
-      yaziForm(api, { yer: 'Ben kimim? Son tahminin', enCok: 60, ad: 'tahmin', yazi: 'Tahminim bu', hamle: (metin) => ({ tip: 'sonTahmin', metin }), ek: hamleDugme(api, 'Bilemedim', '', { tip: 'sonTahmin', metin: '' }) }));
+    const bilemedim = hamleDugme(api, 'Bilemedim', '', { tip: 'sonTahmin', metin: '' });
+    kap.append(kendiSoru(g), oge('div', 'oy-not', `Kendini bulamayan herkes aynı anda ${g.tahta ? 'seçiyor' : 'yazıyor'}. Bilirsen 1 puan.`),
+      g.tahta ? tahtaTahmin(api, secim, (metin) => ({ tip: 'sonTahmin', metin }), bilemedim) : yaziForm(api, { yer: 'Ben kimim? Son tahminin', enCok: 60, ad: 'tahmin', yazi: 'Tahminim bu', hamle: (metin) => ({ tip: 'sonTahmin', metin }), ek: bilemedim }));
   } else {
     const l = api.adlar.filter((_, i) => g.yazan[i] && !g.yazdi[i]);
-    kap.append(oge('div', 'oy-bekle', l.length ? `Son tahminini yazıyor: ${l.join(', ')}` : 'Tahminler toplandı…'));
+    kap.append(oge('div', 'oy-bekle', l.length ? `Son tahminini ${g.tahta ? 'seçiyor' : 'yazıyor'}: ${l.join(', ')}` : 'Tahminler toplandı…'));
   }
 }
 
@@ -559,11 +570,12 @@ function sonucCiz(kap, g, api) {
 }
 
 function panelKur(kap, g, api, yeniden) {
-  kap.append(elSatiri(g, `${g.elNo}/${g.elSayisi}. el`));
+  if (!g.tahta) kap.append(elSatiri(g, `${g.elNo}/${g.elSayisi}. el`));
   if (g.asama === 'KART_KONTROL') {
     kap.append(oge('div', 'oy-not', 'Belli etme! Yan yanaysanız ekranını sakla 🙈'), kucukSayacYeri(), hazirDugme(api, g, 'Kartları bırak, başlayalım'));
-    if (g.elNo === 1) kap.append(karakterSecici(g, api));
-    if (!g.hazir[api.ben]) {
+    if (g.tahta) kap.append(oge('div', 'oy-not', 'Sen bu raftaki hayvanlardan birisin. Soru sor, uymayanların tahtasına dokunup indir.'));
+    else if (g.elNo === 1) kap.append(karakterSecici(g, api));
+    if (!g.hazir[api.ben] && !g.tahta) {
       kap.append(oge('div', 'oy-not', 'Kartını tanımayacak biri varsa değiştir:'), oge('div', 'bk-izgara', ...otekiler(g, api).map((o) =>
         hamleDugme(api, g.degisim[o] ? `${api.adlar[o]} (${g.degisim[o]})` : `${api.adlar[o]}: hak bitti`, 'oy-ufak', { tip: 'kartDegistir', hedef: o, surum: g.surum[o] }, !g.degisim[o]))));
     }  } else if (g.asama === 'BEKLEYIS' || g.asama === 'TAHMIN_OY') bekleyisCiz(kap, g, api);
@@ -579,14 +591,21 @@ function panelKur(kap, g, api, yeniden) {
 const rozet = (g) => (o) => {
   const im = g.asama === 'KART_KONTROL' || g.asama === 'EL_SONU' ? (g.hazir[o] ? '✔' : '')
     : g.asama === 'SON_TAHMIN' ? (g.yazan[o] ? (g.yazdi[o] ? '🔒' : '✏️') : '') : g.bildi[o] ? '🎉' : '';
+  if (g.tahta && g.asama !== 'EL_SONU') return `${g.ayakta[o]}${g.aktif.length > 3 ? '' : ' tahta'} ${im}`.trim();
   // Kalabalık masada arka sıranın ikinci satırı kartların altında kalır: yalnız işaret, puanlar el sonunda.
   return (g.aktif.filter(Boolean).length > 4 ? im : `${g.puan[o]} puan ${im}`).trim();
 };
 
 export function masaCiz(kok, g, api) {
-  if (sonAdim !== g.adim) { sonAdim = g.adim; tahminAcik = false; }
-  const yeniden = () => masaCiz(kok, g, api);
-  sahneCiz(kok, g, api, { rozet: rozet(g), imza: () => imzala(g, api, sekme, tahminAcik, kendiKartAcik()), kur: (kap) => panelKur(kap, g, api, yeniden), ciz: masaCiz });
+  if (sonAdim !== g.adim) { sonAdim = g.adim; tahminAcik = false; secim = null; }
+  // Panel her görünümde yeniden kurulmaz; düğmeleri eski görünümle değil hep sonuncuyla çizer.
+  sonCiz = () => masaCiz(kok, g, api);
+  const yeniden = () => sonCiz?.();
+  if (g.tahta) {
+    const sec = tahminAcik || (g.asama === 'SON_TAHMIN' && g.yazan[api.ben] && !g.yazdi[api.ben]);
+    rafCiz(g, api, { elYazi: `${g.elNo}/${g.elSayisi}. el`, secili: secim, acik: kendiKartAcik(), sec: sec ? (ad) => { secim = ad; yeniden(); } : null });
+  }
+  sahneCiz(kok, g, api, { raf: g.tahta ? rafSahnesi(g, api) : null, rozet: rozet(g), imza: () => imzala({ ...g, ayakta: 0 }, api, sekme, tahminAcik, secim, kendiKartAcik()), kur: (kap) => panelKur(kap, g, api, yeniden), ciz: masaCiz });
   kucukSayac(kok, g, api);
 
   const form = () => kok.querySelector('.oy-form');
@@ -621,6 +640,9 @@ export function masaCiz(kok, g, api) {
 export function masaKapat() {
   kucukSayacDur();
   sahneKapat();
+  rafKapat();
+  sonCiz = null;
+  secim = null;
   sekme = null;
   tahminAcik = false;
   sonAdim = null;
