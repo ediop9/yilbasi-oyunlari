@@ -3,7 +3,7 @@
 // localhost'ta: önce ağ, böylece geliştirirken hep son dosya görünür (?yayin=1 ile yayındaki gibi).
 // Aşağıdaki bölümü araclar/yayin-hazirla.ps1 yazar; elle değiştirme.
 // <liste>
-const SURUM = '7b9352665268';
+const SURUM = '44408cfa230d';
 const DOSYALAR = {
   './': '47f377b66306fb71',
   './css/masa.css': '959b0b8fb3d72da0',
@@ -16,6 +16,7 @@ const DOSYALAR = {
   './css/oyunlar/emlak.css': 'f9ba46eeb6ea9141',
   './css/oyunlar/gizli-teklif.css': '0a96040fdaf72eca',
   './css/oyunlar/harf-firtinasi.css': '7ce4de716d383024',
+  './css/oyunlar/kargasa.css': '81c16a7bbfea4bd8',
   './css/oyunlar/ortak-anlatma.css': 'dad7b07c3f31cec3',
   './css/oyunlar/simsek-duello.css': '808a814ce881da1c',
   './css/oyunlar/uydur-bakalim.css': '70fb3718bb288c4d',
@@ -48,6 +49,7 @@ const DOSYALAR = {
   './gorsel/kapak-emlak.svg': '907ade23874e6519',
   './gorsel/kapak-gizli-teklif.svg': '3d025a1175dbf752',
   './gorsel/kapak-harf-firtinasi.svg': '0d2653cdf4c77c29',
+  './gorsel/kapak-kargasa.svg': '2aa4413f9bf19540',
   './gorsel/kapak-simsek-duello.svg': '435bddcd5b704ea0',
   './gorsel/kapak-uydur-bakalim.svg': '94dd896297b4f828',
   './gorsel/kapak-yalanci-zar.svg': 'd97a073b6458b505',
@@ -164,12 +166,12 @@ const DOSYALAR = {
   './js/cekirdek/konusma.js': '868e07828130cf3a',
   './js/cekirdek/kripto.js': '3aa1a051d1701c1b',
   './js/cekirdek/masa.js': '65517783ae7e5b37',
-  './js/cekirdek/oda.js': 'd54272cbf3cb58c1',
+  './js/cekirdek/oda.js': 'dc32adde73b65b0f',
   './js/cekirdek/ortak.js': 'fb7cb3f5c9eee848',
-  './js/cekirdek/oyunlar.js': '06cf30c833535728',
+  './js/cekirdek/oyunlar.js': '0be0cca0b054739c',
   './js/cekirdek/sahne.js': '27996465a6900099',
-  './js/cekirdek/ses.js': 'f0ca655fba0fa3af',
-  './js/cekirdek/surum.js': '3d7836f763f7eafb',
+  './js/cekirdek/ses.js': '38d4eae6f7dafc94',
+  './js/cekirdek/surum.js': '0563b07ffea7bcc7',
   './js/cekirdek/uygulama.js': 'ef6cc1bbd5d596f5',
   './js/oyunlar/amiral-batti.js': '19b8a0219b5a1b37',
   './js/oyunlar/anlatma-motoru.js': '13fd641aac12981b',
@@ -196,6 +198,7 @@ const DOSYALAR = {
   './js/oyunlar/botlar/emlak.js': 'd475ecc7bc6d7898',
   './js/oyunlar/botlar/gizli-teklif.js': '203647aa3bbc142c',
   './js/oyunlar/botlar/harf-firtinasi.js': 'edd3cfe920a5adef',
+  './js/oyunlar/botlar/kargasa.js': 'c58dcfcfbe4ac508',
   './js/oyunlar/botlar/simsek-duello.js': 'a9bd97601bd5016e',
   './js/oyunlar/botlar/uydur-bakalim.js': '4f90e8dba33bed6c',
   './js/oyunlar/botlar/yalanci-zar.js': '1b21dbc785576eff',
@@ -209,6 +212,13 @@ const DOSYALAR = {
   './js/oyunlar/emlak.js': '8c9996151a969ca9',
   './js/oyunlar/gizli-teklif.js': 'ec4c641cb933308b',
   './js/oyunlar/harf-firtinasi.js': '1f1e9a9c07bf1853',
+  './js/oyunlar/kargasa-arena-model.js': '7169e9483dd3b623',
+  './js/oyunlar/kargasa-arena.js': '25259cdd55967d45',
+  './js/oyunlar/kargasa-cizici.js': 'ea2b34171b7bb168',
+  './js/oyunlar/kargasa-kural.js': '60eecf0688f9aff6',
+  './js/oyunlar/kargasa-mini.js': 'eb5a5332e7aac8fc',
+  './js/oyunlar/kargasa-model.js': '97ba4d4056cbd2dd',
+  './js/oyunlar/kargasa.js': '03eda1247cd1fe66',
   './js/oyunlar/ortak-anlatma.js': 'c53f65fed3d01cd1',
   './js/oyunlar/simsek-duello.js': 'd0311c79c0f42446',
   './js/oyunlar/uydur-bakalim.js': '6af482563c7e09f3',
