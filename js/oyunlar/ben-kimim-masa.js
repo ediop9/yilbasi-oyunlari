@@ -1,4 +1,5 @@
 // Ben Kimim: iki türün paylaştığı kart yardımcıları ve 3-6 kişilik "Masa" türü.
+import { cal } from '../cekirdek/ses.js';
 import * as sahne from '../cekirdek/sahne.js';
 import {
   beklenen, bekleyisKart, damga, dizi, dugme, durtDugme, enCoklar, etkinler, girsin, hamleDugme, havuzdan, hazirDugme,
@@ -601,6 +602,7 @@ export function masaCiz(kok, g, api) {
     else if (x.tip === 'cevap') {
       sahneCevap(g, x);
       damga(`${CEVAP[x.deger][1]} ${CEVAP[x.deger][0]}`, `bk-cevap ${{ evet: 'oy-yesil', hayir: 'oy-kirmizi-zemin', kismen: 'oy-altin' }[x.deger] || ''}`, 800);
+      cal(x.deger === 'evet' ? 'puan' : 'dus');
       if (bana) api.titret(x.deger === 'evet' ? TITRE.dogru : TITRE.dokun);
     } else if (x.tip === 'ipucu') damga(bana ? '💡 İpucun hazır' : `💡 ${ad} ipucu aldı`, 'oy-altin', 900);
     else if (x.tip === 'sureDoldu') damga(bana ? 'Süren doldu' : `${ad}: süre doldu`, '', 900);

@@ -3,6 +3,7 @@
 import { e, dugme } from '../cekirdek/arayuz.js';
 import { olayEkle, orta, tamsayi } from '../cekirdek/ortak.js';
 import { damga } from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 import {
   kopya, dizi, temizMetin, sade, etkinler, herkes, koltukKapat, macBitir, tazeSec, sahneYoneticisi, klavyeIzle, sayacKur, saatYaz, bekleyenYazi, hazirKutusu, kisiAdi, renk,
 } from './uydur-bakalim.js';
@@ -134,7 +135,7 @@ function harfSahnesi(g, api, canli) {
     let i = 0;
     harf.classList.add('hf-doner');
     const don = () => {
-      if (++i > 16) { harf.textContent = g.harf; harf.classList.replace('hf-doner', 'hf-carpar'); S.api.titret(60); S.api.efekt.parcacik(...orta(harf), { adet: 22, renkler: ['#ffcf5c', '#e8944a', '#c4552d'] }); return; }
+      if (++i > 16) { harf.textContent = g.harf; harf.classList.replace('hf-doner', 'hf-carpar'); cal('damga'); S.api.titret(60); S.api.efekt.parcacik(...orta(harf), { adet: 22, renkler: ['#ffcf5c', '#e8944a', '#c4552d'] }); return; }
       harf.textContent = l[(i * 5 + g.turNo) % l.length];
       S.sonra(50 + i * 7, don);
     };
@@ -398,11 +399,11 @@ export default {
       scrollTo(0, 0);
       if (as === 'yaz' && oldu('yaz')) kok.querySelector('input')?.focus({ preventScroll: true });
     }
-    if (oldu('ac') || oldu('itiraz')) api.titret(60);
+    if (oldu('ac') || oldu('itiraz')) { cal('zil'); api.titret(60); }
     const b = olaylar.find(o => o.ad === 'bitti');
     if (b && g.asama === 'yaz') {
       api.efekt.parcacik(20, orta(S.saat)[1] + 40, { adet: 30, hiz: 420, sekil: 'serit', boy: 9, yercekimi: 60, omur: 1100, renkler: ['#c4552d', '#e8944a', '#ffcf5c'] });
-      if (b.k !== api.ben) { api.titret([80, 40, 80]); damga(kok.querySelector('.hf-ust'), { metin: '15 saniye!', ton: 'sari', titresim: false }); }
+      cal('ruzgar'); if (b.k !== api.ben) { api.titret([80, 40, 80]); damga(kok.querySelector('.hf-ust'), { metin: '15 saniye!', ton: 'sari', titresim: false }); }
     }
   },
 

@@ -1,4 +1,5 @@
 // Ben Kimim?: iki kişide Düello, 3-6 kişide Masa (ben-kimim-masa.js) ve ortak motorla Hızlı Anlat.
+import { cal } from '../cekirdek/ses.js';
 import * as sahne from '../cekirdek/sahne.js';
 import {
   bekleyisKart, damga, dizi, dugme, durtDugme, durtuldu, enCoklar, etkinler, hamleDugme, havuzdan,
@@ -13,6 +14,7 @@ import {
 import {
   karakterSecici, kartDegistiBildir, kendiKartAcik, sahneAcilis, sahneBekleyis, sahneCevap, sahneCiz, sahneDagit, sahneHukum, sahneKartVer, sahneKondu, sahneYaziyor
 } from './ben-kimim-sahne.js';
+import { rafCiz, rafKapat, rafYeri, rakipRafi, resmi, tahtaDagit, tahtaKartCek, TAHTA_SAYISI } from './ben-kimim-tahta.js';
 const AYAR = { ipucuSirasi: 5, degistirme: 2, hedef: 2, hizliMs: 60000, bekleyisMs: 2800, sonHakMs: 3500, sinir: 15 };
 
 // ---------------------------------------------------------------- Hızlı Anlat
@@ -54,7 +56,8 @@ const oyuncuSay = (d) => d.aktif.length;
 
 function elKur(d, ctx) {
   const n = oyuncuSay(d);
-  if (!kartDagit(d, ctx)) return false;
+  if (!(d.tahtali ? tahtaDagit(d, ctx) : kartDagit(d, ctx))) return false;
+  if (d.tahtali) d.ayakta = dizi(n, TAHTA_SAYISI);
   Object.assign(d, {
     asama: 'KART_KONTROL', sira: d.baslayan, degistirme: dizi(n, AYAR.degistirme), hazir: dizi(n, false),
     turSayisi: dizi(n, 0), ipucu: dizi(n, null), bekleyenSoru: null, tahmin: null, gunluk: [], bildi: dizi(n, false),
@@ -135,10 +138,16 @@ function duelloHamle(eski, o, h, ctx) {
   const d = kopya(eski);
   const sirada = d.sira === o;
   const ilerle = () => { d.adim += 1; return d; };
+  // Tahtalı: karşıya yalnız kaç tahtanın ayakta kaldığı gider, hangileri olduğu gitmez. Oyunun akışına dokunmaz.
+  if (h.tip === 'tahtaSay') {
+    if (!d.tahtali || d.bitti || h.elNo !== d.elNo || !Number.isInteger(h.n) || h.n < 0 || h.n > TAHTA_SAYISI || h.n === d.ayakta[o]) return null;
+    d.ayakta[o] = h.n;
+    return d;
+  }
   switch (`${d.asama}:${h.tip}`) {
     case 'KART_KONTROL:kartDegistir': {
       if (!Number.isInteger(h.kim) || h.kim === o || !d.aktif[h.kim] || d.degistirme[o] < 1 || d.hazir[o]) return null;
-      const yeni = kartCek(d, ctx);
+      const yeni = d.tahtali ? tahtaKartCek(d, ctx) : kartCek(d, ctx);
       if (yeni === null) return null;
       d.kart[h.kim] = yeni;
       d.degistirme[o] -= 1;
@@ -197,11 +206,11 @@ function duelloHamle(eski, o, h, ctx) {
     case 'SORU:tahmin':
     case 'SON_TAHMIN:tahmin': {
       const metin = temizMetin(h.metin, 1, 60);
-      if (!sirada || !metin || !norm(metin)) return null;
+      if (!sirada || !metin || !norm(metin) || (d.tahtali && !d.tahta.includes(metin))) return null;
       const oto = norm(metin) === norm(d.kart[o]);
       d.geri = null;
       d.bekleyenSoru = null;
-      d.tahmin = { kim: o, metin, karar: oto ? true : null, sureMs: d.sonSebep ? AYAR.sonHakMs : AYAR.bekleyisMs };
+      d.tahmin = { kim: o, metin, karar: oto ? true : d.tahtali ? false : null, sureMs: d.sonSebep ? AYAR.sonHakMs : AYAR.bekleyisMs };
       d.tahmin.bitis = ctx.simdi + d.tahmin.sureMs;
       d.asama = 'BEKLEYIS';
       olayEkle(d, 'tahmin', { o });
@@ -278,6 +287,7 @@ function duelloGorunum(d, o, ctx) {
     geriOlur: d.asama === 'SORU' && !!d.geri && d.geri.o === o && !d.bekleyenSoru,
     gecildi: d.gecildi, puan: d.puan, olaylar: d.olaylar, olayNo: d.olayNo, bitti: d.bitti
   };
+  if (d.tahtali) Object.assign(g, { tahta: d.tahta, ayakta: d.ayakta });
   if (d.asama === 'BEKLEYIS') {
     const t = d.tahmin;
     g.tahmin = { kim: t.kim, metin: t.metin, sureMs: t.sureMs };
@@ -294,6 +304,14 @@ let sekme = null;        // notlarına bakılan oyuncu; null = ben
 let tahminAcik = false;
 let gecSor = false;
 let sonAdim = null;
+let sonCiz = null;
+let secim = null;        // Tahtalı: tahmin için dokunulan hayvan
+
+// Tahtalı'da tahmin yazılmaz, raftan seçilir.
+function tahtaTahmin(api, ek) {
+  const b = hamleDugme(api, secim ? `${resmi(secim)} Ben ${secim}!` : 'Rafta kendini seç', 'dugme-ana', () => (secim ? { tip: 'tahmin', metin: secim } : null), !secim);
+  return oge('div', 'oy-ikili', b, ek);
+}
 
 function soruCiz(kap, g, api, yeniden) {
   const ad = api.adlar[g.sira];
@@ -301,7 +319,9 @@ function soruCiz(kap, g, api, yeniden) {
   kap.append(oge('div', `bk-sira ${bende ? 'sende' : ''}`, bende ? 'Sıra sende!' : `Sıra: ${ad}`, oge('small', '', ` · ${g.turNo}/${g.sinir}`)));
   if (bende) {
     if (g.ipucu) kap.append(kendiSoru(g));
-    if (tahminAcik) {
+    if (tahminAcik && g.tahta) {
+      kap.append(tahtaTahmin(api, dugme('Vazgeç', '', () => { tahminAcik = false; secim = null; yeniden(); })), oge('div', 'oy-not', 'Yanlış tahmin sıranı harcar.'));
+    } else if (tahminAcik) {
       const f = tahminFormu(api, dugme('Vazgeç', '', () => { tahminAcik = false; yeniden(); }));
       kap.append(f, oge('div', 'oy-not', 'Yanlış tahmin sıranı harcar.'));
       setTimeout(() => f.giris.focus(), 0);
@@ -346,7 +366,7 @@ function sonHakCiz(kap, g, api) {
   if (g.sira === api.ben) {
     kap.append(oge('div', 'oy-baslik oy-iri', 'Son hakkın!'), kendiSoru(g),
       oge('div', 'oy-not', g.sonSebep === 'karsilik' ? 'Kendini bulan oldu. Sen de bilirsen puan alırsın.' : 'Sorular bitti, tek tahmin hakkın var.'),
-      tahminFormu(api, hamleDugme(api, 'Bilemedim', '', { tip: 'tahminYok' })));
+      (g.tahta ? tahtaTahmin : tahminFormu)(api, hamleDugme(api, 'Bilemedim', '', { tip: 'tahminYok' })));
   } else {
     kap.append(oge('div', 'oy-bekle', g.bildi[api.ben] ? `Bildin! Şşş, ${ad} hâlâ tahmin ediyor` : `${ad} son hakkını kullanıyor`));
   }
@@ -362,9 +382,11 @@ function duelloKur(kap, g, api, yeniden) {
     if (g.hazir[ben]) kap.append(hazirDugme(api, g, ''));
     else {
       kap.append(hamleDugme(api, 'Kartı bırak, başlayalım', 'dugme-ana', { tip: 'hazir', deger: true }));
-      if (g.degistirme > 0) kap.append(hamleDugme(api, `Bunu tanımaz, değiştir (${g.degistirme})`, 'oy-ufak', { tip: 'kartDegistir', kim: o }));
+      if (g.degistirme > 0 && !g.tahta) kap.append(hamleDugme(api, `Bunu tanımaz, değiştir (${g.degistirme})`, 'oy-ufak', { tip: 'kartDegistir', kim: o }));
     }
-    if (g.elNo === 1) kap.append(karakterSecici(g, api));  } else if (g.asama === 'BEKLEYIS') bekleyisCiz(kap, g, api);
+    if (g.tahta) kap.append(oge('div', 'oy-not', 'Sen bu raftaki hayvanlardan birisin. Soru sor, uymayanların tahtasına dokunup indir.'));
+    else if (g.elNo === 1) kap.append(karakterSecici(g, api));
+  } else if (g.asama === 'BEKLEYIS') bekleyisCiz(kap, g, api);
   else if (g.asama === 'SORU' || g.asama === 'SON_TAHMIN') {
     if (g.asama === 'SORU') soruCiz(kap, g, api, yeniden); else sonHakCiz(kap, g, api);
     kap.append(notlar(g, api, sekme ?? ben, (x) => { sekme = x; yeniden(); }));
@@ -379,11 +401,19 @@ function duelloKur(kap, g, api, yeniden) {
 }
 
 function duelloCiz(kok, g, api) {
-  if (sonAdim !== g.adim) { sonAdim = g.adim; tahminAcik = false; gecSor = false; }
-  const yeniden = () => duelloCiz(kok, g, api);
+  if (sonAdim !== g.adim) { sonAdim = g.adim; tahminAcik = false; gecSor = false; secim = null; }
+  // Panel her görünümde yeniden kurulmaz; düğmeleri eski görünümle değil hep sonuncuyla çizer.
+  sonCiz = () => duelloCiz(kok, g, api);
+  const yeniden = () => sonCiz?.();
+  const sonHakta = g.asama === 'SON_TAHMIN' && g.sira === api.ben;
+  if (g.tahta) {
+    rafCiz(g, api, { secili: secim, acik: kendiKartAcik(), sec: tahminAcik || sonHakta ? (ad) => { secim = ad; yeniden(); } : null });
+    rakipRafi(g, api);
+  }
   sahneCiz(kok, g, api, {
+    ...(g.tahta ? rafYeri() : {}),
     rozet: (o) => `${g.puan[o]} puan${(g.asama === 'KART_KONTROL' || g.asama === 'EL_SONU') && g.hazir[o] ? ' ✔' : ''}`,
-    imza: () => imzala(g, api, sekme, tahminAcik, gecSor, kendiKartAcik()), kur: (kap) => duelloKur(kap, g, api, yeniden), ciz: duelloCiz
+    imza: () => imzala({ ...g, ayakta: 0 }, api, sekme, tahminAcik, gecSor, secim, kendiKartAcik()), kur: (kap) => duelloKur(kap, g, api, yeniden), ciz: duelloCiz
   });
 
   const form = () => kok.querySelector('.oy-form');
@@ -399,6 +429,7 @@ function duelloCiz(kok, g, api) {
     else if (x.tip === 'cevap') {
       sahneCevap(g, x);
       damga(`${CEVAP[x.deger][1]} ${CEVAP[x.deger][0]}`, `bk-cevap ${{ evet: 'oy-yesil', hayir: 'oy-kirmizi-zemin', kismen: 'oy-altin' }[x.deger] || ''}`, 800);
+      cal(x.deger === 'evet' ? 'puan' : 'dus');
       if (bana) api.titret(x.deger === 'evet' ? TITRE.dogru : TITRE.dokun);
     } else if (x.tip === 'ipucu') damga(bana ? '💡 İpucun hazır' : `💡 ${ad} ipucu aldı`, 'oy-altin', 900);
     else if (x.tip === 'geriAlindi') damga('Cevap geri alındı', '', 700);
@@ -461,13 +492,13 @@ export default {
   ad: 'Ben Kimim?',
   emoji: '🎭',
   ozet: 'Alnındaki kartı evet-hayır sorularıyla bul ya da hızla anlat.',
-  nasil: 'Diğerlerinin kim olduğunu görürsün, kendininkini göremezsin. Sıran gelince evet-hayır sorusu sor, diğerleri cevaplasın; kim olduğunu bulunca “Ben buyum!” de. Yanlış tahmin sıranı yakar, zorlanırsan ipucu al. Uzaktaysanız soruları yazabilir ya da sesli arayabilirsiniz.',
+  nasil: 'Diğerlerinin kim olduğunu görürsün, kendininkini göremezsin. Sıran gelince evet-hayır sorusu sor, diğerleri cevaplasın; kim olduğunu bulunca “Ben buyum!” de. Yanlış tahmin sıranı yakar, zorlanırsan ipucu al. Uzaktaysanız soruları yazabilir ya da sesli arayabilirsiniz. Tahtalı türde (2 kişi) önünde 28 hayvanlık bir raf durur: aldığın cevaba uymayanların tahtasına dokunup indir, sona kalan sensin. Rakibin yalnız kaç tahtan kaldığını görür.',
   uzaktan: 'tam',
   enAz: 2,
   enCok: 6,
   veri: './veri/icerik-a.json',
   ayarlar: [
-    { id: 'tur', ad: 'Tür', secenekler: [{ deger: 'duello', ad: 'Soru Sor' }, { deger: 'hizli', ad: 'Hızlı Anlat 📞' }], varsayilan: 'duello' },
+    { id: 'tur', ad: 'Tür', secenekler: [{ deger: 'duello', ad: 'Soru Sor' }, { deger: 'tahta', ad: 'Tahtalı (2 kişi)' }, { deger: 'hizli', ad: 'Hızlı Anlat 📞' }], varsayilan: 'duello' },
     { id: 'mod', ad: 'Mod', secenekler: MODLAR.map(([deger, ad]) => ({ deger, ad })), varsayilan: 'hayvanlar' },
     { id: 'seviye', ad: 'Seviye (Soru Sor)', secenekler: [{ deger: 'kolay', ad: 'Kolay' }, { deger: 'normal', ad: 'Normal' }, { deger: 'zor', ad: 'Zor' }], varsayilan: 'normal' },
     { id: 'hedef', ad: 'El (Soru Sor)', secenekler: [{ deger: 0, ad: 'Önerilen' }, ...[1, 2, 3].map((n) => ({ deger: n, ad: `${n} el` }))], varsayilan: 0 },
@@ -486,7 +517,7 @@ export default {
     const karakter = karakterAta(ctx);
     if (n > 2) return { ...masaYeni(ayar, ctx), karakter };
     const d = {
-      tur: 'duello', adim: 0, ayar: { ...ayar, hedef: ayar.hedef || AYAR.hedef }, mod: null, askCikti: false, elNo: 1,
+      tur: 'duello', tahtali: ayarlar.tur === 'tahta', adim: 0, ayar: { ...ayar, hedef: ayar.hedef || AYAR.hedef }, mod: null, askCikti: false, elNo: 1,
       aktif: dizi(n, true), baslayan: ctx.baslayan % n, puan: dizi(n, 0), altinEl: false, gorulen: [], olaylar: [], olayNo: 0, bitti: null
     };
     elKur(d, ctx);
@@ -505,6 +536,9 @@ export default {
     hizli.kapat();
     sahneBekleyis(false);
     masaKapat();
+    rafKapat();
+    secim = null;
+    sonCiz = null;
     sekme = null;
     tahminAcik = false;
     gecSor = false;

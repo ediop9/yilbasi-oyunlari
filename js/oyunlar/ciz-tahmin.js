@@ -1,6 +1,7 @@
 // Çiz ve Tahmin Et: biri çizer, diğerleri canlı izleyip tahmin eder. 2-6 oyuncu.
 // Çizim iki yoldan gider: anlık ileti çizginin oluşumunu gösterir (kaybolabilir); 'ciz' hamlesi kalıcıdır, son sözü o söyler.
 // Bilinen sınır: kelime listesi her telefondadır, ama sıradaki kelime yalnız çizene ve bilene gider.
+import { cal } from '../cekirdek/ses.js';
 import { e, dugme } from '../cekirdek/arayuz.js';
 import { olayEkle, orta, tamsayi } from '../cekirdek/ortak.js';
 import { kopya, dizi, temizMetin, sade, etkinler, koltukKapat, macBitir, tazeSec, sahneYoneticisi, klavyeIzle, sayacKur, saatYaz, hazirKutusu, kisiAdi } from './uydur-bakalim.js';
@@ -586,7 +587,7 @@ function izleSahnesi(g) {
       yanlislar.replaceChildren(...[...y.tahminlerim].reverse().map((t, i) => e('span', { sinif: 'ct-yanlis' + (t.yakin ? ' ct-yakin' : '') + (yeni && !i ? ' ct-yeni' : ''), metin: (t.yakin ? '🔥 ' : '') + t.metin })));
       if (yeni && !y.bildim) {
         kutu.placeholder = yeni.yakin ? rastSoz(R.yakinSozler) : 'Tahminin…';
-        if (yeni.yakin) { a.titret(40); a.efekt.salla(form); }
+        if (yeni.yakin) { cal('yanlis', { guc: 0.5 }); a.titret(40); a.efekt.salla(form); }
       }
     },
   };
@@ -680,13 +681,13 @@ export default {
       clearInterval(saat);
       saat = kalem ? setInterval(() => kalem?.pompala(), 150) : null;
     }
-    if (oldu('basla')) api.titret(30);
+    if (oldu('basla')) { cal('sira'); api.titret(30); }
     for (const o of olaylar) {
       if (o.ad !== 'bildi') continue;
       if (onceki?.width) api.efekt.paraUcur(onceki.left + onceki.width / 2, onceki.top + onceki.height / 2, ...orta(S.serit.cipler[o.k].el), 10);
       if (o.k === api.ben || g.cizen === api.ben) api.titret([60, 40, 60]);
     }
-    if (oldu('sonuc') && !g.bilenler?.length) api.titret(80);
+    if (oldu('sonuc') && !g.bilenler?.length) { cal('zil'); api.titret(80); }
   },
 
   anlik(kok, oyuncu, olay) {

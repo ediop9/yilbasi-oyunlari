@@ -3,6 +3,7 @@
 import { e, dugme } from '../cekirdek/arayuz.js';
 import { olayEkle, sonrakiKoltuk, tamsayi, sec, orta } from '../cekirdek/ortak.js';
 import * as sahne from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 
 const BEKLEYIS = 1800, SONUC_SURESI = 15000;
 const COK_ZAR = { normal: { 3: 5, 4: 4, 5: 3, 6: 3 }, hizli: { 3: 3, 4: 3, 5: 2, 6: 2 } };
@@ -94,6 +95,7 @@ const zarHopla = alan => [...alan.children].forEach((z, n) => oynat(z, [{ transf
 function zarAt(koltuk, yuzler, api) {
   const alan = koltuk.querySelector('.zarlar'), ilk = alan.firstElementChild;
   if (!ilk) return;
+  cal('zarSalla');
   api.titret(sahne.TITRESIM.zarSalla);
   if (azHareket()) return;
   const kap = kapResmi('atan');
@@ -278,7 +280,7 @@ export default {
     if (!s) {
       const z = benim.querySelector('.zarlar');
       z.replaceChildren(...g.benimZarlarim.map(x => zarCiz(x, 'acik')));
-      if (oyunda) z.addEventListener('pointerdown', () => { zarHopla(z); api.titret(sahne.TITRESIM.dokun); api.anlik({ t: 'salla' }); });
+      if (oyunda) z.addEventListener('pointerdown', () => { zarHopla(z); cal('zar', { guc: 0.4 }); api.titret(sahne.TITRESIM.dokun); api.anlik({ t: 'salla' }); });
     }
     masa.append(benim);
 
@@ -297,7 +299,7 @@ export default {
         if (oyunda) zarAt(benim, g.benimZarlarim, api);
         masa.querySelectorAll('.rakipler .koltuk').forEach(kapSalla);
       } else if (o.ad === 'iddia') masa.querySelector('.balon')?.classList.add('cikti');
-      else if (o.ad === 'yalanci') { api.efekt.salla(masa); masa.querySelector('.damga')?.classList.add('iner'); api.titret([80, 40, 120]); }
+      else if (o.ad === 'yalanci') { api.efekt.salla(masa); masa.querySelector('.damga')?.classList.add('iner'); cal('damga'); api.titret([80, 40, 120]); }
       else if (o.ad === 'acilis' && s) {
         // Kaplar sırayla kalkar; hüküm ancak son kap açılınca okunur.
         const acilanlar = [...masa.querySelectorAll('.koltuk')].filter(k => k.querySelector('.zarlar').children.length);

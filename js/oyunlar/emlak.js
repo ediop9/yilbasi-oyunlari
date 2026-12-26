@@ -3,6 +3,7 @@
 import { e, dugme, pencere, onayla, bildir } from '../cekirdek/arayuz.js';
 import { orta } from '../cekirdek/ortak.js';
 import * as sahne from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 import { TASLAR, tasIste } from './emlak-tas.js';
 import { sahne3Kur, konum, SUTUN, SATIR } from './emlak-3b.js';
 
@@ -30,7 +31,9 @@ function takimTam(d, no) {
 }
 
 export const aktifler = (d) => d.oyuncular.map((_, i) => i).filter((i) => !d.oyuncular[i].elendi);
-export const sonBolumMu = (d) => d.tur > d.turSayisi - kisiTablosu(d.oyuncular.length).sonBolumTurSayisi;
+// Tur sınırı yoktur, maç iflasla biter. Kiralar her zamTuru turda bir artar ki oyun sonsuza uzamasın.
+export const kiraKati = (d) => 1 + A.zamOrani * Math.floor((d.tur - 1) / kisiTablosu(d.oyuncular.length).zamTuru);
+const katYaz = (d) => String(kiraKati(d)).replace('.', ',');
 
 export function kiraHesapla(d, no) {
   const k = V.kareler[no], { sahip, seviye } = d.kareler[no];
@@ -40,7 +43,7 @@ export function kiraHesapla(d, no) {
     const adet = V.kareler.filter((x) => x.tur === 'ulasim' && d.kareler[x.no].sahip === sahip).length;
     kira = k.kira[Math.max(0, adet - 1)];
   } else kira = takimTam(d, no) ? k.kira[1 + seviye] : k.kira[0];
-  return sonBolumMu(d) ? kira * A.sonBolumKiraKati : kira;
+  return Math.round(kira * kiraKati(d));
 }
 
 // Servetin parçaları: { para, yerler, evler, toplam }
@@ -149,8 +152,7 @@ function siraBitir(d) {
   d.sira = y;
   if (yeniTur) {
     d.tur += 1;
-    if (d.tur > d.turSayisi) { bitir(d, 'sure'); return; }
-    if (sonBolumMu(d) && !sonBolumMu({ ...d, tur: d.tur - 1 })) olay(d, 'sonBolum', {});
+    if (kiraKati(d) > kiraKati({ ...d, tur: d.tur - 1 })) olay(d, 'zam', {});
   }
   olay(d, 'sira', { o: d.sira, tur: d.tur });
   siraBaslat(d);
@@ -324,10 +326,9 @@ function borcKapat(d) {
 
 export function yeniDurum(ayarlar, ctx) {
   const n = ctx.oyuncuSayisi, T = kisiTablosu(n);
-  const kisa = ayarlar?.uzunluk === 'kisa' || (ayarlar?.uzunluk !== 'uzun' && n >= 5);
   const ilk = Number.isInteger(ctx.baslayan) && ctx.baslayan >= 0 && ctx.baslayan < n ? ctx.baslayan : Math.floor(ctx.rastgele() * n);
   const d = {
-    surum: V.surum, asama: 'tas', turSayisi: kisa ? T.kisaOyunTurSayisi : T.turSayisi, tur: 1, ilk, sira: ilk,
+    surum: V.surum, asama: 'tas', tur: 1, ilk, sira: ilk,
     oyuncular: Array.from({ length: n }, (_, i) => ({
       para: A.baslangicPara + T.siraEki[(i - ilk + n) % n], poz: 0, nazar: A.nazarBaslangic, kure: 0, mahsur: false, deneme: 0,
       ikinciSans: T.ikinciSansHakki, elendi: false, ayrildi: false, elenmeNo: null, tas: null,
@@ -552,7 +553,7 @@ function gorunum(d, oyuncu, ctx) {
     if (etki === 'rakipten' || etki === 'rakibe') bekleyen = { ...bekleyen, hedef: rakipSec(d, d.sira, etki === 'rakipten') };
   }
   return {
-    asama: d.asama, turSayisi: d.turSayisi, tur: d.tur, ilk: d.ilk, sira: d.sira, oyuncular: d.oyuncular, kareler: d.kareler,
+    asama: d.asama, tur: d.tur, ilk: d.ilk, sira: d.sira, oyuncular: d.oyuncular, kareler: d.kareler,
     kumbara: d.kumbara, zar: d.zar, bekleyen, insaSayisi: d.insaSayisi, teklifHak: d.teklifHak ?? 0, olaylar: d.olaylar, olayNo: d.olayNo,
     sonuc: d.sonuc, bitti: d.bitti, adim: String(d.adim),
     siraSende: !d.bitti && (d.asama === 'tas' ? !d.oyuncular[oyuncu]?.elendi && d.oyuncular[oyuncu]?.tas === null : (d.asama === 'takas' ? d.bekleyen.kime : d.sira) === oyuncu),
@@ -574,7 +575,6 @@ const resim = (ad, sinif) => e('img', { src: `${GORSEL}${ad}.svg`, alt: '', drag
 const evResmi = (seviye) => ['', 'ev-1', 'ev-2', 'konak'][seviye];
 const kareAdi = (no) => V.kareler[no].ad;
 const para = (n) => e('span', { sinif: 'hh-para' }, resim('altin'), String(n));
-const saatYaz = (dk) => `${String(Math.floor(dk / 60) % 24).padStart(2, '0')}:${String(dk % 60).padStart(2, '0')}`;
 
 let E = null; // o an çizili ekran
 
@@ -604,7 +604,7 @@ function kur(kok, g, api) {
     return { el, tutar, servetYazi, rozet, alt };
   });
   const u = {
-    kok, kareler, piyonlar, zarlar, kisiler, saat: e('div', { sinif: 'hh-saat' }), tur: e('div', { sinif: 'hh-tur' }),
+    kok, kareler, piyonlar, zarlar, kisiler, zam: e('div', { sinif: 'hh-zam' }),
     kumbara: e('div', { sinif: 'hh-kumbara' }), kutu: e('div', { sinif: 'hh-kutu' }), afis: e('div', { sinif: 'hh-afis', hidden: true }),
     ileti: e('p', { sinif: 'hh-ileti', 'aria-live': 'polite' }), sure: e('span', { sinif: 'sayac hh-sure' }), dugmeler: e('div', { sinif: 'hh-dugmeler' }),
     sonuc: e('div', { sinif: 'hh-sonuc', hidden: true }),
@@ -620,7 +620,7 @@ function kur(kok, g, api) {
       },
     });
   } catch (h) { console.error('3B sahne açılamadı, düz tahtayla sürüyor', h); }
-  u.gosterge = e('div', { sinif: 'hh-gosterge' }, u.saat, u.tur, u.kumbara);
+  u.gosterge = e('div', { sinif: 'hh-gosterge' }, u.zam, u.kumbara);
   u.orta = e('div', { sinif: 'hh-orta' }, u.s3 ? null : u.gosterge, e('div', { sinif: 'hh-zarlar' }, zarlar), u.kutu, u.afis);
   u.katman = e('div', { sinif: 'hh-katman' }, piyonlar);
   u.tahta = e('div', { sinif: 'hh-tahta' }, u.s3?.tuval, kareler.map((k) => k.el), u.orta, u.katman);
@@ -789,7 +789,8 @@ function piyonKoy(u, i, no, [dx, dy], boy) {
 function kisiCiz(u, d, i) {
   const p = d.oyuncular[i], k = u.kisiler[i];
   k.tutar.textContent = p.elendi ? (p.ayrildi ? 'ayrıldı' : 'elendi') : String(p.para);
-  k.servetYazi.textContent = p.elendi ? '' : `servet ${servet(d, i)}`;
+  const s = servet(d, i);
+  k.servetYazi.textContent = p.elendi ? '' : `servet ${s < 10000 ? s : `${Math.floor(s / 1000)}B`}`; // dar kutuya sığsın; tamı kişi penceresinde
   const tas = tasNo(d, i), kucuk = tas === null ? '' : tasResmi(u, tas, SEKIL[i].renk, () => kisiCiz(u, u.g, i));
   k.rozet.classList.toggle('hh-tasli', !!kucuk);
   if (kucuk) k.rozet.src = kucuk;
@@ -800,11 +801,9 @@ function kisiCiz(u, d, i) {
 }
 
 function gostergeCiz(u, d) {
-  const adim = kisiTablosu(d.oyuncular.length).saatAdimiDakika;
-  u.saat.textContent = d.bitti && d.sonuc?.neden === 'sure' ? '00:00' : saatYaz(24 * 60 - (d.turSayisi - Math.min(d.tur, d.turSayisi) + 1) * adim);
-  u.tur.textContent = `Tur ${Math.min(d.tur, d.turSayisi)}/${d.turSayisi}`;
+  u.zam.textContent = `Kiralar ×${katYaz(d)}`;
   u.kumbara.replaceChildren(resim('kare-kumbara'), String(d.kumbara));
-  u.kok.classList.toggle('hh-son-bolum', sonBolumMu(d));
+  u.kok.classList.toggle('hh-son-bolum', kiraKati(d) >= 2);
 }
 
 function tamCiz(u, g) {
@@ -1054,8 +1053,7 @@ function sonucCiz(u, g) {
   }
   const { adlar } = u.api, { neden, siralama, dokum } = g.sonuc, kz = g.bitti.kazananlar;
   const cikan = adlar[siralama[1]]; // maçı bitiren, en son çıkan
-  const baslik = kz.length > 1 ? 'Berabere! İstanbul’u bölüşün.' : neden === 'sure' ? `Gece yarısı! İstanbul’un sahibi: ${adlar[kz[0]]}`
-    : neden === 'iflas' ? `${cikan} iflas etti. İstanbul ${adlar[kz[0]]} oyuncusunun!` : `${cikan} oyundan çıktı. İstanbul ${adlar[kz[0]]} oyuncusunun!`;
+  const baslik = kz.length > 1 ? 'Berabere! İstanbul’u bölüşün.' : neden === 'iflas' ? `${cikan} iflas etti. İstanbul ${adlar[kz[0]]} oyuncusunun!` : `${cikan} oyundan çıktı. İstanbul ${adlar[kz[0]]} oyuncusunun!`;
   u.sonuc.replaceChildren(e('strong', { metin: baslik }), ...siralama.map((i, s) => e('div', { sinif: 'hh-sonuc-satir' },
     e('b', { metin: `${s + 1}.` }), e('img', { src: tasResmi(u, tasNo(g, i) ?? i, SEKIL[i].renk, () => {}) || `${GORSEL}rozet-${i + 1}.svg`, alt: '', draggable: 'false' }), e('span', { sinif: 'hh-sonuc-ad', metin: adlar[i] }),
     e('span', { sinif: 'soluk kucuk', metin: g.oyuncular[i].elendi ? (g.oyuncular[i].ayrildi ? 'ayrıldı' : 'elendi') : `para ${dokum[i].para} · yer ${dokum[i].yerler} · ev ${dokum[i].evler}` }),
@@ -1151,7 +1149,7 @@ async function oynat(u, o, son) {
       break;
     case 'teklif':
       secimKapat(u);
-      if (o.kime === api.ben) api.titret([30, 50, 30]);
+      if (o.kime === api.ben) { cal('sira'); api.titret([30, 50, 30]); }
       await afis(u, `🤝 ${api.adlar[o.o]} takas istiyor`, 750);
       break;
     case 'takas':
@@ -1159,6 +1157,7 @@ async function oynat(u, o, son) {
       u.kok.classList.remove('hh-kutulu');
       if (o.sonuc === 'kabul') {
         if (!u.atla) for (const i of [o.o, o.kimden]) { const [x, y] = orta(u.kisiler[i].el); api.efekt.parcacik(x, y, { adet: 14, sekil: 'yildiz', renk: SEKIL[i].renk }); }
+        cal('kasa');
         api.titret([25, 40, 25]);
         await afis(u, '🤝 Anlaşma tamam!', 700);
       } else await afis(u, o.sonuc === 'red' ? `${api.adlar[o.o]} teklifi reddetti` : 'Teklif geri çekildi', 700, 'hh-kirmizi');
@@ -1175,6 +1174,7 @@ async function oynat(u, o, son) {
       if (s3) {
         s3.izle(null);
         s3.zarAt(yuzler, 1050);
+        if (!u.atla) cal('zar');
         if (u.atla) s3.atla();
         setTimeout(() => { if (benim && !u.atla) api.titret([12, 60, 10]); }, 380);
         await bekle(u, 1120);
@@ -1199,12 +1199,14 @@ async function oynat(u, o, son) {
           p.poz = no;
           if (u.atla || sade(u)) continue;
           s3.adim(o.o, no, ms);
+          cal('adim', { gec: ms * 0.8, hiz: 1 + k * 0.03, sapma: 0.02 });
           await bekle(u, ms);
           if (benim && !u.atla) api.titret(6);
         }
         if (u.atla) s3.atla();
         else if (!sade(u)) {
           const [x, y] = s3.tasYeri(o.o);
+          cal('konma');
           api.efekt.parcacik(x, y + 14, { adet: 12, renkler: [SEKIL[o.o].renk, '#ffffff'], hiz: 130, boy: 5 });
           if (benim) api.titret(22);
           await bekle(u, hizli ? 160 : 420);
@@ -1219,6 +1221,7 @@ async function oynat(u, o, son) {
         p.poz = no;
         if (u.atla) continue;
         piyonKoy(u, o.o, no, [0, -6], 32);
+        cal('adim', { hiz: 1 + k * 0.03, sapma: 0.02 });
         if (!sade(u)) {
           canlan(u, u.piyonlar[o.o].firstChild, [{ transform: 'translateY(0)' }, { transform: 'translateY(-12px) scale(1.08)' }, { transform: 'translateY(0)' }], hizliYol);
           canlan(u, u.kareler[no].el, [{ filter: 'brightness(1.7)' }, { filter: 'brightness(1)' }], 420);
@@ -1239,6 +1242,7 @@ async function oynat(u, o, son) {
         api.efekt.salla(u.tahta, 4);
       }
       piyonlariDiz(u, d);
+      if (!u.atla) cal('ruzgar');
       if (benim) api.titret([40, 40, 40]);
       await afis(u, 'Kar Fırtınası!', 700, 'hh-buz');
       break;
@@ -1273,6 +1277,7 @@ async function oynat(u, o, son) {
       d.kareler[o.kare].sahip = o.o;
       u.kutu.replaceChildren();
       yerleriCiz(u, d);
+      if (!u.atla) cal('kasa');
       canlan(u, u.kareler[o.kare].rozet, [{ transform: 'scale(3.4) rotate(-30deg)', opacity: 0 }, { transform: 'scale(.85)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], 340);
       if (benim) api.titret(25);
       await bekle(u, 300);
@@ -1283,6 +1288,7 @@ async function oynat(u, o, son) {
         canlan(u, u.kareler[no].el, [{ boxShadow: '0 0 0 0 #ffcf5c' }, { boxShadow: '0 0 0 5px #ffcf5c, 0 0 24px 8px #ffcf5c' }, { boxShadow: '0 0 0 0 #ffcf5c' }], 900);
         if (!u.atla) { const [x, y] = orta(u.kareler[no].el); api.efekt.parcacik(x, y, { adet: 16, sekil: 'yildiz', renk: '#ffcf5c' }); }
       }
+      if (!u.atla) cal('dogru');
       if (benim) api.titret([30, 40, 30]);
       await afis(u, `${V.takimlar.find((t) => t.id === o.takim).ad} takımı tamam!`, 850);
       break;
@@ -1292,6 +1298,7 @@ async function oynat(u, o, son) {
       kareCiz(u, d, o.kare);
       if (d.kareler[o.kare].sahip === api.ben) api.titret(35);
       if (s3) {
+        if (!u.atla) cal('ev');
         await bekle(u, 330);
         if (!u.atla) { const [x, y] = orta(u.kareler[o.kare].el); api.efekt.parcacik(x, y, { adet: o.seviye === A.enCokSeviye ? 34 : 18, renkler: ['#ffffff', '#ffe1a0'], hiz: 170 }); api.efekt.salla(u.tahta, 3); }
         await bekle(u, 380);
@@ -1307,6 +1314,7 @@ async function oynat(u, o, son) {
       d.oyuncular[o.o].nazar = o.adet;
       kisiCiz(u, d, o.o);
       if (benim) api.titret(20);
+      if (!u.atla) cal('puan');
       await afis(u, 'Nazar Boncuğu: kira yarıya indi!', 650, 'hh-mavi');
       break;
     case 'esya':
@@ -1337,12 +1345,13 @@ async function oynat(u, o, son) {
       piyonlariDiz(u, d);
       await afis(u, `${api.adlar[o.o]} ${o.tip === 'elendi' ? 'elendi' : 'ayrıldı'}. Yerleri boşa çıktı.`, 1000, 'hh-kirmizi');
       break;
-    case 'sonBolum':
+    case 'zam':
       d.tur = son.tur;
       gostergeCiz(u, d);
       yerleriCiz(u, d);
       api.titret([40, 60, 40]);
-      await afis(u, 'Son yarım saat! Kiralar iki katı.', 1300);
+      if (!u.atla) cal('kasa');
+      await afis(u, `Kiralara zam! Artık ×${katYaz(d)}`, 1100);
       break;
     case 'sira':
       if (d.asama === 'tas') { d.asama = 'zar'; secimKapat(u); }
@@ -1368,11 +1377,10 @@ function kapat() {
 }
 
 export default {
-  id: 'emlak', ad: V.ad, emoji: '🏘️', ozet: 'İstanbul semtlerinde zar at, yer al, kira topla; gece yarısı en zengin olan kazanır.',
-  nasil: 'Önce taşını seç: kedi, köpek, araba… Sonra zar at, ilerle, boş yerleri satın al; başkası aldığın yere gelirse sana kira öder. Semtler pahalandıkça kiralar büyür: Esenler ucuz, Bebek ateş pahası. Aynı renkteki semtleri toplayınca takım olur, ev kurup kirayı büyütürsün; eksik yer rakipteyse üstüne geldiğinde iki katına devralabilir ya da zar atmadan önce takas teklif edebilirsin. Nazar Boncuğu bir kirayı yarıya indirir. Gece yarısı en zengin olan kazanır; üç ve üzeri kişide ilk iflasta ikinci bir şansın olur.',
+  id: 'emlak', ad: V.ad, emoji: '🏘️', ozet: 'İstanbul semtlerinde zar at, yer al, kira topla; rakiplerini iflas ettiren kazanır.',
+  nasil: 'Önce taşını seç: kedi, köpek, araba… Sonra zar at, ilerle, boş yerleri satın al; başkası aldığın yere gelirse sana kira öder. Semtler pahalandıkça kiralar büyür: Esenler ucuz, Bebek ateş pahası. Aynı renkteki semtleri toplayınca takım olur, ev kurup kirayı büyütürsün; eksik yer rakipteyse üstüne geldiğinde iki katına devralabilir ya da zar atmadan önce takas teklif edebilirsin. Nazar Boncuğu bir kirayı yarıya indirir. Tur sınırı yoktur: herkes iflas edip tek kişi kalana kadar sürer, bu yüzden kiralara ara ara zam gelir. Üç ve üzeri kişide ilk iflasta ikinci bir şansın olur.',
   uzaktan: 'tam', veri: './veri/icerik-c.json', enAz: 2, enCok: 6,
   ayarlar: [
-    { id: 'uzunluk', ad: 'Oyun uzunluğu', varsayilan: 'oto', secenekler: [{ deger: 'oto', ad: 'Otomatik' }, { deger: 'kisa', ad: 'Kısa' }, { deger: 'uzun', ad: 'Uzun' }] },
     { id: 'sayac', ad: 'Karar süresi (3 ve üzeri kişide)', varsayilan: 'acik', secenekler: [{ deger: 'acik', ad: 'Açık' }, { deger: 'kapali', ad: 'Kapalı' }] },
   ],
   yeniMac: yeniDurum,

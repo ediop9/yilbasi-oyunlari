@@ -2,6 +2,7 @@
 import { e, dugme, pencere } from '../cekirdek/arayuz.js';
 import { olayEkle, sonrakiKoltuk, orta } from '../cekirdek/ortak.js';
 import * as sahne from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 
 const TUR = 9, ACILIS_SURESI = 20000, KISI_SURESI = 20000;
 const kalanlar = d => d.oyunda.flatMap((o, i) => (o ? [i] : []));
@@ -340,7 +341,7 @@ export default {
       if (o.ad === 'odul') kok.querySelector('.gt-kutu:last-child')?.classList.add('indi');
       else if (o.ad === 'kilit' && !g.son) {
         const yuva = yerBul(kok, o.oyuncu)?.querySelector('.gt-kart');
-        if (yuva && o.oyuncu === ben) { muhurle(yuva); api.titret([20, 230, 45]); } else if (yuva) sahne.kartDustu(yuva, { titresim: false });
+        if (yuva && o.oyuncu === ben) { muhurle(yuva); cal('damga', { gec: 230, guc: 0.6 }); api.titret([20, 230, 45]); } else if (yuva) sahne.kartDustu(yuva, { titresim: false });
       } else if (o.ad === 'acilis' && g.son) {
         const kartlar = [...koltuklar.querySelectorAll('.gt-kart:not(.bos)')], bekle = zarflarTitrer(kartlar);
         const alan = o.kazanan === null ? koltuklar : yerBul(kok, o.kazanan), puani = o.kazanan === null ? null : alan.querySelector('.gt-puan');

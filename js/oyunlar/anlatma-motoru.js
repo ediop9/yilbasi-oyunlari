@@ -1,6 +1,7 @@
 // Yasak Kelime ile Ben Kimim "Hızlı Anlat" için ortak, süreli anlatma motoru.
 // Kişi sayısını bilmez: çizelgedeki satırı oynatır { anlatan, tahminciler, gozculer }.
 import * as sahne from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 import { azalt } from '../cekirdek/efekt.js';
 import {
   bekleyisKart, bekleyisSahne, damga, dizi, dugme, enCoklar, etkinler, girsin, hamleDugme, hazirDugme, hazirKoy, hazirSil,
@@ -687,15 +688,18 @@ export function anlatmaMotoru(s) {
           if (g.rol === 'tahmin') damga(x.bilen === null ? '✔' : x.bilen === api.ben ? '✔ +1' : `✔ ${api.adlar[x.bilen]}`, 'oy-yesil', 500);
           sahne.puan(kok.querySelector('.oy-tur-puan'), { metin: '+1' });
           api.efekt.parcacik(...orta(kart), { adet: 12, sekil: 'yildiz', renk: '#4cc38a', boy: 8, hiz: 220 });
+          cal('dogru');
           api.titret(TITRE.dogru);
         } else if (x.sonuc === 'yasak') {
           damga('YASAK!', 'oy-kirmizi-zemin', 450);
+          cal('yanlis');
           api.titret(TITRE.yasak);
         } else if (g.rol === 'tahmin') damga('Pas', '', 400);
         if ((anlatan && api.ben === 0) || g.rol === 'gozcu') girsin(kart, 'sag', 180);
       } else if (x.tip === 'seri' && tur) damga('Yakıyorsunuz! 🔥', 'oy-altin', 700);
       else if (x.tip === 'sureBitti') {
         damga('Süre doldu!', 'oy-altin', 900);
+        cal('zil');
         api.titret(TITRE.sureBitti);
         kok.querySelectorAll('.oy-satir').forEach((r, i) => girsin(r, 'alt', 220, Math.min(i * 70, 480)));
       } else if (x.tip === 'itiraz' || x.tip === 'silindi') {

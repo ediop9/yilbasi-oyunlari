@@ -4,6 +4,7 @@
 import { e, dugme } from '../cekirdek/arayuz.js';
 import { olayEkle, orta } from '../cekirdek/ortak.js';
 import * as sahne from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 
 // ================================================================ Üç oyunun ortak yardımcıları
 export const kopya = x => JSON.parse(JSON.stringify(x));
@@ -447,7 +448,7 @@ export default {
       if (g.bilenler[api.ben] || x?.dogru) sahne.dogru(kart, g.bilenler[api.ben] ? 'Zaten biliyordun!' : 'Doğruyu buldun!');
       else sahne.yanlis(kart, x ? 'Kandın!' : 'Seçim yapmadın');
     }
-    if (oldu('soru') || oldu('oyla')) api.titret(60);
+    if (oldu('soru') || oldu('oyla')) { cal('sira'); api.titret(60); }
     for (const o of olaylar) if (o.ad === 'muhur' && o.k === api.ben) api.titret(30);
   },
 

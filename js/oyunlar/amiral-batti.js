@@ -5,7 +5,9 @@ import { e, dugme } from '../cekirdek/arayuz.js';
 import { olayEkle, sonrakiKoltuk, tamsayi, sec } from '../cekirdek/ortak.js';
 import { rastgele } from '../cekirdek/kripto.js';
 import * as sahne from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 
+const UCUS_MS = 620;                                 // merminin havada kaldığı süre; sonuç ondan sonra görünür
 const AC_SURESI = 10000, YANIT_SURESI = 45000, UZAK_SURESI = 20000;
 const nesne = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
@@ -338,12 +340,14 @@ function yerlesimCiz(g, api) {
     yerel.uyari = 'Buraya sığmıyor';
     yenidenCiz();
     api.efekt.salla(yerel.son.kok.querySelector('.gemi.secili') ?? yerel.son.kok.querySelector('.durum-yazi'));
+    cal('yanlis', { guc: 0.6 });
     api.titret([20]);
   };
   const dene = (bas, yon, sonraGemi) => {
     const y = yerlestir(yerel.taslak, secili, bas, yon, N);
     if (!y) return sigmadi();
     yerel.yatay = yon;
+    cal('demir');
     api.titret([15]);
     uygula(y, sonraGemi, secili.id);
   };
@@ -416,7 +420,7 @@ function ikiCiz(g, api, yeniler) {
   });
   const cevir = () => { yerel.elle = hedefte ? 'filo' : 'hedef'; yenidenCiz(); };
   const kucuk = e('button', { type: 'button', sinif: 'kucuk-deniz', 'aria-label': hedefte ? 'Kendi filonu büyüt' : 'Hedefi büyüt', tikla: cevir }, denizi(hedefte ? ben : rakip, {}));
-  const durum = g.asama === 'cevap' ? (g.bekleyen.atan === ben ? 'Mermi yolda…' : `${adlar[g.bekleyen.atan]} ateş açtı!`)
+  const durum = g.asama === 'filoAc' ? 'Savaş bitti!' : g.asama === 'cevap' ? (g.bekleyen.atan === ben ? 'Mermi yolda…' : `${adlar[g.bekleyen.atan]} ateş açtı!`)
     : g.siraSende ? (g.sonSans ? `Son Şans! ${toplamKare(g) - vurulan(g.denizler[rakip]).size} kare kaldı.` : g.ikinci ? 'İsabet! Bir atış daha.' : yerel.sonarAcik ? 'Sonarın ortasını seç.' : 'Sıra sende. Hedef kareyi seç.')
       : `${adlar[g.sira]} ${g.sonSans ? 'son şansını kullanıyor…' : 'nişan alıyor…'}`;
   const yazi = e('p', { sinif: `durum-yazi ${g.siraSende ? 'benim-siram' : ''}`, role: 'status', metin: durum });
@@ -428,6 +432,7 @@ function ikiCiz(g, api, yeniler) {
     const kare = kareEl(yerel.son.kok, h);
     api.titret(sahne.TITRESIM.dokun);
     if (kare) sahne.mermi(kare, { titresim: false });
+    atesSesi(g, true);
     sars(yerel.son.kok, 5, 260);
     api.hamle({ tip: 'ates', hucre: h });
   };
@@ -480,6 +485,7 @@ function cokCiz(g, api, yeniler) {
   const buyuk = denizCiz({ N, gemiler, deniz: g.denizler[p], filo: kendi ? filom(g, api) : null, etiketli: true, sinif: kendi ? '' : 'hedef', nisan: secim,
     ...(atar ? { secilebilir: h => !acilan.has(h), tikla: h => {
       yerel.nisanlar.set(p, h);
+      cal('kilit');
       api.titret([15]);
       const kalan = hedefler.filter(x => !yerel.nisanlar.has(x));
       if (kalan.length) yerel.deniz = kalan.find(x => hedefler.indexOf(x) > hedefler.indexOf(p)) ?? kalan[0];
@@ -521,6 +527,25 @@ function sonCiz(g, api) {
   }))];
 }
 
+// Top patlar, mermi havada ıslık çalar. Rakibin topu uzaktan duyulur.
+function atesSesi(g, benim) {
+  yerel.ucus = { no: g.no, an: performance.now() };
+  if (g.kip === 'cok') for (let i = 0; i < 3; i++) cal(i ? 'uzakTop' : 'top', { gec: i * 130, pan: [0, -0.6, 0.6][i] });
+  else cal(benim ? 'top' : 'uzakTop', benim ? {} : { guc: 1.5 });
+  cal('islik', { guc: benim ? 0.6 : 1, sapma: 0.02 });
+}
+// Mermi yoldayken yeni ekran bekletilir; yanıt hemen gelse de çarpma ıslıktan sonra görünür ve duyulur.
+function ucusta(g) {
+  if (yerel.gorulen === undefined) { yerel.gorulen = g.olayNo; return false; }
+  const vurus = g.olaylar.filter(o => o.olayNo > yerel.gorulen && (o.ad === 'atis' || o.ad === 'tur')).at(-1);
+  const no = vurus ? (vurus.ad === 'tur' ? vurus.no : g.no - 1) : g.asama === 'cevap' && g.bekleyen?.merkez === undefined ? g.no : null;
+  if (no !== null && yerel.ucus?.no !== no && !document.hidden) { atesSesi(g, false); yerel.ucus.no = no; }
+  const kalan = vurus && yerel.ucus ? yerel.ucus.an + UCUS_MS - performance.now() : 0;
+  if (kalan > 0) { sonra(kalan + 5, yenidenCiz); return true; }
+  yerel.gorulen = g.olayNo;
+  return false;
+}
+
 function efektler(kok, g, api, yeniler) {
   const { ben } = api, T = sahne.TITRESIM;
   const o = yeniler.at(-1);                          // birikmiş olaylardan yalnız sonuncusu oynar
@@ -541,11 +566,12 @@ function efektler(kok, g, api, yeniler) {
         if (i && p === ben) benimIsabet = true; else if (i) isabet = true;
       });
     });
-    if (benimIsabet) { alarm(kok); sars(kok, 10, 520); } else if (isabet) sars(kok, 6, 380);
+    if (benimIsabet) { alarm(kok); cal('alarm', { gec: 700 }); sars(kok, 10, 520); } else if (isabet) sars(kok, 6, 380);
     api.titret(benimIsabet || isabet ? T.isabet : T.iska);
     if (o.batti.length) sonra(650, () => {
       const m = kok.querySelector(`.tur-paneli [data-deniz="${o.batti[0]}"] .deniz`);
       if (m) sahne.damga(m, { metin: 'BATTI!', titresim: false });
+      cal('batma');
       api.titret(T.batti);
       sars(kok, 11, 700);
     });
@@ -558,7 +584,7 @@ function efektler(kok, g, api, yeniler) {
   if (!deniz) return;
   if (o.ad === 'sonar') { sahne.sonar(deniz, { hucreler: sonarAlani(o.merkez, g.N).map(h => kareEl(deniz, h)), sayi: o.sayi, titresim: false }); api.titret(T.sonar); return; }
   const kare = kareEl(deniz, o.hucre);
-  if (o.isabet && o.hedef === ben) alarm(kok);
+  if (o.isabet && o.hedef === ben) { alarm(kok); cal('alarm', { gec: 700 }); }
   if (o.isabet) sars(kok, o.batan ? 12 : o.hedef === ben ? 10 : 7, o.batan ? 760 : 460);
   if (o.batan) {
     const b = g.denizler[o.hedef].batanlar.find(x => x.gemiId === o.batan);
@@ -574,7 +600,7 @@ const modul = {
   nasil: n => 'Gemilerini yerleştir ve Hazırım de; yerlerini yalnız sen bilirsin. '
     + (n > 2 ? 'Her turda her rakibine bir atış seç, atışlar hep birlikte açılır. Bütün gemileri batan izleyici olur, ayakta kalan son filo kazanır.'
       : 'Sıran gelince bir kare seçip Ateş! de; isabet ettirirsen o sırada bir atış daha yaparsın. Sonar bir kez, 3x3 alanda kaç gemi karesi kaldığını söyler. Rakip filoyu önce batıran kazanır.'),
-  uzaktan: 'tam', sahne: 'savas', veri: './veri/icerik-b.json', enAz: 2, enCok: 6, ayarlar: [],
+  uzaktan: 'tam', sahne: 'savas', sonBekle: 2600, veri: './veri/icerik-b.json', enAz: 2, enCok: 6, ayarlar: [],
 
   yeniMac(_, ctx) {
     const n = ctx.oyuncuSayisi, iki = n === 2, hepsi = ctx.veri.amiralBatti.gemiler;
@@ -685,7 +711,13 @@ const modul = {
   ciz(kok, g, api) {
     saatleriSil();
     yerel.son = { kok, g, api };
+    if (ucusta(g)) return;
     const yeniler = api.yeniOlaylar(g.olaylar);
+    if (yeniler.some(o => o.ad === 'basla')) cal('duduk');
+    // Son vuruş sonuç tablosundan önce görünsün.
+    if (g.asama === 'bitti' && !g.neden && yeniler.some(o => o.ad === 'atis' || o.ad === 'tur')) yerel.sonBitis = performance.now() + 1900;
+    const sonKalan = g.asama === 'bitti' ? (yerel.sonBitis ?? 0) - performance.now() : 0;
+    if (sonKalan > 0) { sonra(sonKalan + 5, yenidenCiz); g = { ...g, asama: 'filoAc' }; }
     const icerik = g.asama === 'yerlestir' ? yerlesimCiz(g, api) : g.asama === 'bitti' ? sonCiz(g, api)
       : g.kip === 'iki' ? ikiCiz(g, api, yeniler) : cokCiz(g, api, yeniler);
     // Yeniden çizimde klavye odağı ve ekran okuyucu yeri kaybolmasın.

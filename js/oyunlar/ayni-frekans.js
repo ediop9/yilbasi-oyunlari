@@ -1,5 +1,6 @@
 // Aynı Frekans: ipucu veren gizli hedefi tek ipucuyla anlatır, ötekiler ibreyi çevirir. 2 kişi ortak, 3-6 kişi bireysel.
 import * as sahne from '../cekirdek/sahne.js';
+import { cal } from '../cekirdek/ses.js';
 import {
   anlik, beklenen, bekleyenler, bekleyisKart, bekleyisSahne, damga, dizi, dugme, durtDugme, durtuldu, enCoklar, etkinler, girsin, hamleDugme, havuzdan,
   hazirDugme, hazirKoy, hazirSil, hazirTamam, imzala, kalabalik, kopya, kucukSayac, kucukSayacDur, kucukSayacYeri, kullanildi, norm, oge, olayEkle,
@@ -328,7 +329,7 @@ function oynat(kap, g, api, deger) {
   if (typeof g.hedef === 'number') lambaYak(kap, ham, g.hedef); // yalnız deneme eli: orada hedef herkese açık
   if (yerel.dokundu && y === yerel.deger) return;
   const an = performance.now();
-  if (Math.floor(y / 10) !== Math.floor(yerel.deger / 10) && an - sonTik > 200) { sonTik = an; api.titret(TITRE.dokun); }
+  if (Math.floor(y / 10) !== Math.floor(yerel.deger / 10) && an - sonTik > 200) { sonTik = an; cal('tik', { guc: 0.6 }); api.titret(TITRE.dokun); }
   yerel.deger = y;
   yerel.dokundu = true;
   const k = kap.querySelector('.af-oynar');
