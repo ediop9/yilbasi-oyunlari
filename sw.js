@@ -3,7 +3,7 @@
 // localhost'ta: önce ağ, böylece geliştirirken hep son dosya görünür (?yayin=1 ile yayındaki gibi).
 // Aşağıdaki bölümü araclar/yayin-hazirla.ps1 yazar; elle değiştirme.
 // <liste>
-const SURUM = '44408cfa230d';
+const SURUM = '6ddf6eb228c0';
 const DOSYALAR = {
   './': '47f377b66306fb71',
   './css/masa.css': '959b0b8fb3d72da0',
@@ -16,7 +16,7 @@ const DOSYALAR = {
   './css/oyunlar/emlak.css': 'f9ba46eeb6ea9141',
   './css/oyunlar/gizli-teklif.css': '0a96040fdaf72eca',
   './css/oyunlar/harf-firtinasi.css': '7ce4de716d383024',
-  './css/oyunlar/kargasa.css': '81c16a7bbfea4bd8',
+  './css/oyunlar/kargasa.css': '72fe38c35a193a7f',
   './css/oyunlar/ortak-anlatma.css': 'dad7b07c3f31cec3',
   './css/oyunlar/simsek-duello.css': '808a814ce881da1c',
   './css/oyunlar/uydur-bakalim.css': '70fb3718bb288c4d',
@@ -160,7 +160,7 @@ const DOSYALAR = {
   './gorsel/zemin-salon.svg': 'da2f2dd2e5fa6a14',
   './gorsel/zemin-studyo.svg': 'f7b6cd5c01df2a49',
   './js/cekirdek/ag.js': 'b411076e1bf00023',
-  './js/cekirdek/arayuz.js': 'eb0bff42ece38804',
+  './js/cekirdek/arayuz.js': '35a15376c48b4e62',
   './js/cekirdek/botlar.js': '12313387f53016f7',
   './js/cekirdek/efekt.js': 'e7c4e1afb8d37700',
   './js/cekirdek/konusma.js': '868e07828130cf3a',
@@ -171,8 +171,8 @@ const DOSYALAR = {
   './js/cekirdek/oyunlar.js': '0be0cca0b054739c',
   './js/cekirdek/sahne.js': '27996465a6900099',
   './js/cekirdek/ses.js': '38d4eae6f7dafc94',
-  './js/cekirdek/surum.js': '0563b07ffea7bcc7',
-  './js/cekirdek/uygulama.js': 'ef6cc1bbd5d596f5',
+  './js/cekirdek/surum.js': '8dd4d9057693a844',
+  './js/cekirdek/uygulama.js': '87c68feee95ac005',
   './js/oyunlar/amiral-batti.js': '19b8a0219b5a1b37',
   './js/oyunlar/anlatma-motoru.js': '13fd641aac12981b',
   './js/oyunlar/anlatma-yazili.js': '3a18ac965e7b0525',
@@ -218,7 +218,7 @@ const DOSYALAR = {
   './js/oyunlar/kargasa-kural.js': '60eecf0688f9aff6',
   './js/oyunlar/kargasa-mini.js': 'eb5a5332e7aac8fc',
   './js/oyunlar/kargasa-model.js': '97ba4d4056cbd2dd',
-  './js/oyunlar/kargasa.js': '03eda1247cd1fe66',
+  './js/oyunlar/kargasa.js': 'd5b76a8724c58c52',
   './js/oyunlar/ortak-anlatma.js': 'c53f65fed3d01cd1',
   './js/oyunlar/simsek-duello.js': 'd0311c79c0f42446',
   './js/oyunlar/uydur-bakalim.js': '6af482563c7e09f3',
