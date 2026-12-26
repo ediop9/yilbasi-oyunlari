@@ -2,7 +2,7 @@
 //   cal('patlama', { gec: ms, guc: 1, pan: -1..1, hiz: 1 })   hazır değilse ya da ses kapalıysa sessizce geçer
 //   ortam('savas' | null)                                     arka plan: deniz, rüzgâr, uzaktan top sesleri
 //   ayarla({ sesDuzeyi, ortamDuzeyi })                        kullanıcı ayarı, 0 (kapalı) - 100
-// Tarayıcı ilk dokunuştan önce ses çalmaya izin vermez; bağlam o yüzden ilk dokunuşta kurulur. Mikrofon kullanılmaz.
+// Tarayıcı ilk dokunuştan önce ses çalmaya izin vermez; bağlam o yüzden ilk dokunuşta kurulur. Mikrofon burada kullanılmaz (konusma.js).
 
 const HZ = 32000;
 const ara = (a, b) => a + Math.random() * (b - a);

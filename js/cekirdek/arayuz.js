@@ -53,7 +53,8 @@ export const GIZLILIK = [
   'Her oyuncu ile odayı kuran arasında ayrı bir anahtar vardır; odadaki başka bir oyuncu senin kartlarını ya da yanıtlarını çözemez.',
   'Sunucular IP adresini, bağlantı zamanını ve şifreli mesajların yaklaşık boyunu görebilir. Kodu bilen kişi kapını çalabilir ama kurucu “Al” demeden içeri giremez. Kodu ve bağlantıyı yalnız oynayacağın kişilere ver; gece bitince odayı kapatırsan kod da geçersiz olur.',
   'Odayı kuranın telefonunda oyunun gizli bilgileri (örneğin diğer oyuncuların zarları) teknik olarak bulunur; ekranda gösterilmez. Amiral Battı’da gemi yerleri oyun bitene kadar yalnız kendi telefonunuzdadır.',
-  'Adınız, skorlar ve süren oyun yalnız telefonlarınızda saklanır. Kamera, mikrofon, konum ve rehber izni istenmez; reklam ve izleme yoktur.',
+  'Sesli konuşma isteğe bağlıdır: mikrofon yalnız “Konuşmaya Katıl” deyince açılır, ayrılınca kapanır. Konuşmadakiler birbirinin mikrofonunu kapatabilir; kendi kapattığın mikrofon ise sana sorulmadan açılmaz. Ses kaydedilmez; telefondan telefona doğrudan ve şifreli gider. Bunun için konuşmaya katılanların telefonları birbirinin IP adresini, adres bulmaya yarayan Google ve Cloudflare sunucuları da seninkini görür.',
+  'Adınız, skorlar ve süren oyun yalnız telefonlarınızda saklanır. Kamera, konum ve rehber izni istenmez; reklam ve izleme yoktur.',
 ];
 
 // ---- Ekranlar ----
@@ -83,6 +84,14 @@ async function silSor(sil) {
   return true;
 }
 
+// Özgür lisanslar, fotoğrafı çekenin ve lisansın uygulamada görünmesini ister.
+async function fotoKaynakAc() {
+  let l = [];
+  try { l = (await (await fetch('./veri/foto-kaynak.json')).json()).fotograflar; } catch { /* bağlantı yok */ }
+  pencere('Fotoğraf Kaynakları', [
+    e('p', { metin: l.length ? 'Ben Kimim’deki ünlü fotoğrafları Wikimedia Commons’tan (commons.wikimedia.org) alındı, yüze göre kırpılıp küçültüldü. Her fotoğraf kendi lisansıyla kullanılır.' : 'Liste açılamadı, bağlantını denetle.' }),
+    ...l.map(x => e('p', { sinif: 'kucuk kaynak', metin: `${x.ad}: ${x.yapan} · ${x.lisans}${x.adres ? ` (${x.adres})` : ''} · ${x.dosya}` }))]);
+}
 export const gizlilikAc = () => pencere('Gizlilik', GIZLILIK.map(m => e('p', { metin: m })));
 
 const isaretler = l => e('p', { sinif: 'isaretler', metin: l.join(' ') });
@@ -155,6 +164,36 @@ export function odaPenceresi(s, tazele) {
   return d;
 }
 
+// Sesli konuşma: kendi mikrofonun ve herkes için ayrı ses düğmesi.
+const KONUS_DURUM = { yok: 'konuşmada değil', var: 'konuşmada', kuruluyor: 'bağlanıyor…', bagli: 'bağlı', olmuyor: 'ses bağlantısı kurulamadı' };
+export const konusDugmesi = tikla => dugme('🎙️ Sesli Konuşma', tikla, 'genis konus-dugme', { hidden: true });
+export function konusmaPenceresi(s, tazele) {
+  const govde = e('div', { sinif: 'oda-govde' });
+  const kur = () => {
+    const k = s.k(), g = s.g();
+    if (!k || !g) return;
+    const digerleri = g.kisiler.filter(x => !x.bot && x.pid !== g.benPid), durumlar = digerleri.map(x => k.durum(x.pid));
+    govde.replaceChildren(...[
+      k.icinde ? dugme(k.mikAcik ? '🎙️ Mikrofonum Açık' : '🚫 Mikrofonum Kapalı', () => k.mikrofon(!k.mikAcik), 'genis' + (k.mikAcik ? ' secili' : ''), { 'aria-pressed': String(k.mikAcik) })
+        : dugme('🎙️ Konuşmaya Katıl', s.katil, 'dugme-ana genis'),
+      e('ul', { sinif: 'kisiler konusanlar' }, digerleri.map((x, i) => {
+        const sus = k.sessiz.has(x.pid), orada = durumlar[i] !== 'yok', mik = orada && !k.mikKapali(x.pid);
+        return e('li', { sinif: durumlar[i] === 'yok' ? 'uzakta' : '' },
+          e('span', { sinif: 'kisi-ad' }, x.ad, e('small', { metin: KONUS_DURUM[durumlar[i]] })),
+          dugme(mik || !orada ? '🎙️ Mikrofonu' : '🚫 Mikrofonu', () => k.uzaktanMik(x.pid, !mik), 'kucuk-dugme' + (orada && !mik ? ' sessiz' : ''), { disabled: !k.icinde || !orada, 'aria-label': `${x.ad}: ${mik ? 'mikrofonunu herkes için kapat' : 'mikrofonunu aç'}` }),
+          dugme(sus ? '🔇 Sesi' : '🔊 Sesi', () => k.sustur(x.pid, !sus), 'kucuk-dugme' + (sus ? ' sessiz' : ''), { 'aria-pressed': String(sus), 'aria-label': `${x.ad}: ${sus ? 'sesini aç' : 'sesini kapat'}` }));
+      })),
+      durumlar.includes('olmuyor') ? e('p', { sinif: 'uyari', metin: 'Bazı mobil hatlar telefonların doğrudan bağlanmasına izin vermez. Biriniz Wi‑Fi’ye geçsin; olmazsa birbirinizi telefonla arayın.' }) : null,
+      e('p', { sinif: 'soluk kucuk', metin: '🎙️ Mikrofonu: kapatırsan onu kimse duymaz. 🔊 Sesi: kapatırsan yalnız sen duymazsın. Yan yana oturanlar birbirinin sesini kapatsın, yoksa ses çınlar.' }),
+      k.icinde ? dugme('Konuşmadan Ayrıl', () => k.ayril(), 'genis dugme-tehlike') : null].filter(Boolean));
+  };
+  kur();
+  const d = pencere('Sesli Konuşma', [govde]);
+  tazele(kur);
+  d.addEventListener('close', () => tazele(null));
+  return d;
+}
+
 // gorsel/kapak-<id>.svg yüklenirse emojinin yerini alır.
 function kapak(o) {
   const r = new Image();
@@ -174,7 +213,7 @@ export function sayiEngeli(o, g, botVar) {
   return `${!botVar && g.kisiler.some(k => k.bot) ? '🤖 Bu oyunda bot yok. ' : ''}${a === b ? a : `${a}–${b}`} kişilik; şu an ${n} kişi bağlı`;
 }
 
-export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul, reddet, botEkle, cikar, internetYok }) {
+export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul, reddet, botEkle, cikar, internetYok, konus }) {
   return e('section', { sinif: 'ekran' },
     e('header', { sinif: 'ust' }, e('h1', { sinif: 'baslik', metin: 'Yılbaşı Oyunları' }),
       e('div', { sinif: 'satir' },
@@ -183,6 +222,7 @@ export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul,
     kurucu ? istekKarti({ istekler, kabul, reddet }) : null,
     e('div', { sinif: 'kart' }, kisiler(g, k => (kurucu && k.bot ? botCikar(k, cikar) : null)),
       kurucu ? e('div', { sinif: 'satir kisi-ekle' }, g.kisiler.length < 6 ? dugme('🤖 Bot Ekle', botEkle) : null, dugme('📨 Davet Et', odaAc)) : null,
+      konusDugmesi(konus),
       internetYok ? e('p', { sinif: 'soluk kucuk orta', metin: 'İnternet yok: şimdilik yalnız botlarla oynanır.' }) : null),
     kurucu ? null : e('p', { sinif: 'soluk orta kucuk', metin: `Oyunu ${g.kisiler[0].ad} başlatır; istediğin oyuna dokunup önerebilirsin.` }),
     e('div', { sinif: 'oyun-liste' }, [...oyunlar.values()].map(({ oyun: o, bot }) => {
@@ -192,7 +232,7 @@ export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul,
         e('span', { sinif: 'oyun-emoji', 'aria-hidden': 'true', metin: o.emoji }, kapak(o)),
         e('span', { sinif: 'oyun-yazi' }, e('b', { metin: o.ad }), e('small', { metin: engel ?? o.ozet }),
           isteyen.length ? e('small', { sinif: 'rozet', metin: `✋ ${isteyen.join(', ')} istiyor` }) : null,
-          o.uzaktan === 'arama' ? e('small', { sinif: 'rozet', metin: '📞 Uzaktayken arama açın' }) : null));
+          o.uzaktan === 'arama' ? e('small', { sinif: 'rozet', metin: '🎙️ Uzaktayken konuşmayı açın' }) : null));
     })),
     oyunlar.size ? null : e('p', { sinif: 'orta', metin: 'Oyunlar yüklenemedi. Bağlantını denetleyip sayfayı yenile.' }));
 }
@@ -200,7 +240,7 @@ export function menu({ g, kurucu, oyunlar, sec, ayarlar, odaAc, istekler, kabul,
 // nasil: metin ya da oyuncu sayısını alan işlev.
 export const nasilMetni = (o, n) => (typeof o.nasil === 'function' ? o.nasil(n) : o.nasil);
 
-export function lobi({ g, kurucu, oyun: o, botVar, ayarla, basla, geri, karistir }) {
+export function lobi({ g, kurucu, oyun: o, botVar, ayarla, basla, geri, karistir, konus }) {
   const secenek = (a, s) => {
     const secili = g.ayarlar[a.id] === s.deger;
     return dugme(s.ad, () => ayarla(a.id, s.deger), secili ? 'secili' : '', { 'aria-pressed': String(secili), disabled: !kurucu });
@@ -212,8 +252,10 @@ export function lobi({ g, kurucu, oyun: o, botVar, ayarla, basla, geri, karistir
     e('div', { sinif: 'amblem', 'aria-hidden': 'true', metin: o.emoji }),
     e('h1', { sinif: 'baslik', metin: o.ad }),
     e('div', { sinif: 'kart' }, e('p', { metin: nasilMetni(o, oynayan.length) })),
-    o.uzaktan === 'arama' ? e('p', { sinif: 'rozet orta', metin: '📞 Ayrı yerlerdeyseniz önce birbirinizi arayın' }) : null,
-    (o.ayarlar ?? []).map(a => e('div', { sinif: 'kart' }, e('p', { sinif: 'soluk', metin: a.ad }),
+    o.uzaktan === 'arama' ? e('p', { sinif: 'rozet orta', metin: 'Ayrı yerlerdeyseniz önce konuşmayı açın' }) : null,
+    konusDugmesi(konus),
+    // goster: ayar yalnız başka bir seçime bağlıysa (ör. Ünlüler seçilince yerli/yabancı).
+    (o.ayarlar ?? []).filter(a => !a.goster || a.goster(g.ayarlar)).map(a => e('div', { sinif: 'kart' }, e('p', { sinif: 'soluk', metin: a.ad }),
       e('div', { sinif: 'satir secenekler' }, a.secenekler.map(s => secenek(a, s))))),
     takimlar ? e('div', { sinif: 'kart' }, takimlar.map((t, i) => e('p', { metin: `Takım ${i + 1}: ${t.map(k => oynayan[k]?.ad ?? '').join(', ')}` })),
       kurucu && oynayan.length > 2 ? dugme('Takımları Karıştır', karistir, 'genis') : null)
@@ -291,6 +333,7 @@ export function ayarPenceresi(s) {
     anahtar('Hareketi azalt', s.hareketAz, s.hareketDegis),
     s.kurucu ? dugme('Skoru Sıfırla', async () => { if (await onayla('Gece skoru sıfırlansın mı?', 'Sıfırla')) s.skorSifirla(); }, 'genis') : null,
     dugme('Gizlilik Notu', gizlilikAc, 'genis'),
+    dugme('Fotoğraf Kaynakları', fotoKaynakAc, 'genis'),
     dugme(s.kurucu ? 'Odayı Kapat' : 'Odadan Ayrıl', async () => {
       if (await onayla(s.kurucu ? 'Oda kapansın mı? Bu kod bir daha çalışmaz, süren oyun ve skor silinir.' : 'Odadan ayrılmak istiyor musun?', s.kurucu ? 'Odayı Kapat' : 'Ayrıl')) { kapat(); s.odaKapat(); }
     }, 'genis dugme-tehlike'),

@@ -32,7 +32,7 @@ export const EN_COK_KISI = 6;
 // Telefonlar arası ileti biçimi uyumsuz değişince 1 artırılır. Tanışma zarfı (v, r, o, h, s, t, d.p) hiç değişmez;
 // böylece farklı sürümler birbirini anlayamasa da farklı olduklarını söyleyebilir.
 const PROTOKOL = 3;
-const NABIZ = 4000, KOPUK = 11000, YENIDEN = 2000, HAMLE_SINIRI = 8192, ANLIK_SINIRI = 600, PENCERE = 128;
+const NABIZ = 4000, KOPUK = 11000, YENIDEN = 2000, HAMLE_SINIRI = 8192, ANLIK_SINIRI = 600, KONUS_SINIRI = 8192, PENCERE = 128;
 const SESSIZ = 8000, SAHIPSIZ = 25000, SUSTUR = 60000;   // konuşmamış kanal, onaysız kanal, reddedilenin beklemesi
 const nesne = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const metin = (x, enCok, enAz = 0) => typeof x === 'string' && x.length <= enCok && x.length >= enAz;
@@ -49,7 +49,7 @@ function hizSiniri(n) {
 
 export class Oda {
   // iz: davet bağlantısındaki kurucu anahtarı özeti; kod elle yazıldıysa yok.
-  // s: {rol: 0|1, kod, iz, ad, cihaz, depo, oyunlar: Map, yerel, degisti(neden), bitti(neden), anlik(koltuk, olay)}
+  // s: {rol: 0|1, kod, iz, ad, cihaz, depo, oyunlar: Map, yerel, degisti(neden), bitti(neden), anlik(koltuk, olay), konus(pid, ileti)}
   constructor(s) {
     Object.assign(this, { surum: SURUM, protokol: PROTOKOL }, s);
     this.surumFarki = null;           // 'bu': bu telefon eski, 'o': karşıdaki eski
@@ -197,7 +197,7 @@ export class Oda {
     const s = await kanalKur({ rol: this.rol, ciftler, tuz: this.sifre.tuz, baglam: [kur, mis, n, acikKurucu, acikGecici, acikMisafir].join('|') });
     const an = simdi();
     const k = { ...s, o: onunOturumu, n, sayac: 0, enSayac: 0, gorulen: new Set(), acilis: an, konustu: false, sonGelen: an, sonDurum: -Infinity, sonGir: -Infinity,
-      surum: -1, pid: null, ad: '', anlikIzin: hizSiniri(12), hamleIzin: hizSiniri(20), adIzin: hizSiniri(1) };
+      surum: -1, pid: null, ad: '', anlikIzin: hizSiniri(12), konusIzin: hizSiniri(15), hamleIzin: hizSiniri(20), adIzin: hizSiniri(1) };
     this._yerAc(this.rol === 0 ? 24 : 8);
     this.kanallar.set(k.okuEtiketi, k);
     return k;
@@ -376,7 +376,8 @@ export class Oda {
     else if (tur === 'anlik') {
       const i = this._koltuk(k.pid);
       if (i > 0 && d.macId === this.d.mac.macId && k.anlikIzin() && this._anlikGecerli(d.o)) this._anlikDagit(i, d.o);
-    } else if (tur === 'ayriliyor') this.cikar(k.pid, true);
+    } else if (tur === 'konus') { if (metin(d.h, 40) && this._konusGecerli(d.o) && k.konusIzin()) this._konusDagit(k.pid, d.h, d.o); }
+    else if (tur === 'ayriliyor') this.cikar(k.pid, true);
   }
 
   _kisi(pid) { return this.d.kisiler.find(x => x.pid === pid); }
@@ -680,6 +681,7 @@ export class Oda {
     if (tur === 'son') { this.bitti(['dolu', 'red', 'cikarildin', 'kapandi'].includes(d.neden) ? d.neden : 'kapandi'); return; }
     if (tur === 'bekle') { if (this.evre !== 'bekliyor') { this.evre = 'bekliyor'; this.degisti('evre'); } return; }
     if (tur === 'durum') this._durumGeldi(k, d);
+    else if (tur === 'konus') { if (this.g && metin(d.k, 40, 4) && this._konusGecerli(d.o)) this.konus(d.k, d.o); }
     else if (tur === 'anlik') {
       const m = this.g?.mac;
       if (m && m.ben >= 0 && d.macId === m.macId && tam(d.k, 0, m.adlar.length - 1) && d.k !== m.ben && this._anlikGecerli(d.o)) this.anlik(d.k, d.o);
@@ -783,6 +785,19 @@ export class Oda {
     if (this.rol === 0) this._anlikDagit(0, kopya(o));
     else this._yolla(this._kanal(), 'anlik', { macId: m.macId, o });
     return true;
+  }
+
+  // ---- Sesli konuşmanın bağlantı iletileri: kurucu yalnız iletir, göndereni kanal anahtarından yazar. hedef '' = herkes ----
+  _konusGecerli(o) { return nesne(o) && metin(o.t, 10, 1) && JSON.stringify(o).length <= KONUS_SINIRI; }
+  _konusDagit(kimden, hedef, o) {
+    for (const k of this.kanallar.values()) if (k.pid && k.pid !== kimden && (!hedef || k.pid === hedef)) this._yolla(k, 'konus', { k: kimden, o });
+    const ben = this.d.kisiler[0].pid;
+    if (kimden !== ben && (!hedef || hedef === ben)) this.konus(kimden, o);
+  }
+  konusYolla(hedef, o) {
+    if (!this.g || this.kapali || !this._konusGecerli(o)) return;
+    if (this.rol === 0) this._konusDagit(this.d.kisiler[0].pid, hedef, o);
+    else if (this.evre === 'icerde') this._yolla(this._kanal(), 'konus', { h: hedef, o });
   }
 
   adDegistir(ad) {

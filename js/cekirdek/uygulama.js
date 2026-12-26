@@ -3,6 +3,7 @@ import { kodUret, davetCoz, kimlik, izUret } from './kripto.js';
 import { Oda, depoKur, adDuzelt } from './oda.js';
 import { oyunlariYukle, efektYukle } from './oyunlar.js';
 import { sunucuCokert } from './ag.js';
+import { Konusma } from './konusma.js';
 import * as ar from './arayuz.js';
 import * as sahne from './sahne.js';
 import * as ses from './ses.js';
@@ -60,12 +61,14 @@ function cihaz() {
 }
 
 function odaAc(rol, kod, iz = null, botla = false) {
+  konusmaBirak();
   oda?.durdur();
   davet = null;
   ekran = '';
   kilitAl();
   if (!history.state?.yo) history.pushState({ yo: 1 }, '');
-  oda = new Oda({ rol, kod, iz, ad: ayar.ad, cihaz: cihaz(), depo, oyunlar, yerel, ...taklit, degisti, bitti: odaBitti, anlik: anlikGeldi });
+  const o = oda = new Oda({ rol, kod, iz, ad: ayar.ad, cihaz: cihaz(), depo, oyunlar, yerel, ...taklit, degisti, bitti: odaBitti, anlik: anlikGeldi, konus: (pid, x) => konusma?.gelen(pid, x) });
+  konusmaKur(o);
   if (botla) oda.botEkle();
   oda.baslat().then(ciz, h => { console.error(h); hata('Bu tarayıcı güvenli bağlantıyı kuramadı. Güncel Chrome ile dene.'); });
   ciz();
@@ -76,6 +79,7 @@ const BITIS = {
   cikarildin: 'Kurucu seni odadan çıkardı.', kapandi: 'Oda kapatıldı. Yeni bir kodla yeniden buluşabilirsiniz.',
 };
 function odaBitti(neden) {
+  konusmaBirak();
   oda.durdur();
   oda.odaSil();
   oyunuBirak();
@@ -98,6 +102,7 @@ function kilitAl() {
   if (!navigator.locks || kilitli) return;
   kilitli = true;
   navigator.locks.request(kilitAdi(telefon), { steal: true }, () => new Promise(() => {})).catch(() => {
+    konusmaBirak();
     oda?.durdur();
     oyunuBirak();
     oda = null;
@@ -141,6 +146,56 @@ function karsila() {
   ustEkler();
 }
 
+// ---- Sesli konuşma ----
+// STUN sunucusu yalnız telefonun dış adresini söyler; ses ondan geçmez. Yerel sınamada gerekmez.
+const BUZ = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+let konusma = null, konusTazele = null;
+const insanlar = () => (oda?.g?.kisiler ?? []).filter(x => !x.bot);
+function konusmaKur(o) {
+  if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) return;
+  const eski = depo.al('sessiz');
+  konusma = new Konusma({
+    buz: yerel ? [] : BUZ, ben: () => o.g?.benPid ?? '', kisiler: () => (o.g?.kisiler ?? []).filter(x => !x.bot).map(x => x.pid),
+    yolla: (hedef, x) => o.konusYolla(hedef, x), degisti: konusCiz,
+    katildi: pid => ar.bildir(`🎙️ ${o.g.kisiler.find(x => x.pid === pid)?.ad} sesli konuşmada`),
+    uzaktan: (ne, pid) => mikUzaktan(ne, o.g?.kisiler.find(x => x.pid === pid)?.ad ?? 'Bir oyuncu'),
+    sessizler: eski?.kod === o.kod && Array.isArray(eski.l) ? eski.l : [], sakla: l => depo.koy('sessiz', { kod: o.kod, l }),
+  });
+}
+// Başka bir oyuncu bu telefonun mikrofonuna dokundu.
+let mikSoru = false, sonMikSoru = -Infinity;
+async function mikUzaktan(ne, ad) {
+  if (ne !== 'iste') { ar.bildir(ne === 'kapatti' ? `🚫 ${ad} mikrofonunu kapattı` : `🎙️ ${ad} mikrofonunu açtı`); titret([30]); return; }
+  if (mikSoru || performance.now() - sonMikSoru < 10000) return;
+  mikSoru = true;
+  const k = konusma;
+  if (await ar.onayla(`${ad} mikrofonunu açmanı istiyor. Açılsın mı?`, 'Aç', 'Kapalı Kalsın') && k === konusma && k?.icinde) k.mikrofon(true);
+  mikSoru = false; sonMikSoru = performance.now();
+}
+function konusmaBirak() { konusma?.kapat(); konusma = null; }
+async function konusKatil() {
+  try { await konusma?.katil(); } catch (h) {
+    ar.bildir(h?.name === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Chrome’da bu sitenin izinlerinden mikrofonu açabilirsin.' : 'Mikrofon açılamadı. Başka bir uygulama ya da arama kullanıyor olabilir.');
+  }
+}
+function konusPenceresi() {
+  if (!konusma) { ar.bildir('Bu tarayıcıda sesli konuşma yok. Güncel Chrome ile dene.'); return; }
+  ar.konusmaPenceresi({
+    k: () => konusma, g: () => oda?.g, katil: konusKatil,
+  }, f => { konusTazele = f; });
+}
+// Düğmeler ekranla birlikte yeniden kurulduğu için durumları hep buradan yazılır.
+function konusCiz() {
+  const icinde = !!konusma?.icinde, kapali = icinde && !konusma.mikAcik, yok = insanlar().length < 2;
+  for (const b of document.querySelectorAll('.konus-dugme')) {
+    const yazi = (kapali ? '🔇' : '🎙️') + (b.classList.contains('genis') ? (icinde ? ' Konuşmadasın' : ' Sesli Konuşma') : '');
+    b.hidden = yok;
+    b.classList.toggle('konusuyor', icinde);
+    if (b.textContent !== yazi) b.textContent = yazi;
+  }
+  konusTazele?.();
+}
+
 // ---- Çizim ----
 const cek = h => { if (!oda?.hamle(h, { cekirdek: true }) && oda && !oda.bagli) ar.bildir('Bağlantı bekleniyor…'); };
 const kapi = () => ({ istekler: oda.istekler ?? [], kabul: k => oda?.kabul(k), reddet: k => oda?.reddet(k), botEkle: () => oda?.botEkle(), cikar: pid => oda?.cikar(pid) });
@@ -157,6 +212,7 @@ function degisti(neden) {
   }
   ciz();
   ustEkler();
+  konusCiz();
   odaTazele?.();
 }
 
@@ -250,13 +306,13 @@ function ciz() {
   } else if (g.sahne === 'lobi' && oyunlar.has(g.oyun)) {
     gec('lobi:' + g.surum, () => ar.lobi({
       g, kurucu, oyun: oyunlar.get(g.oyun).oyun, botVar: !!oyunlar.get(g.oyun).bot, ayarla: (id, deger) => cek({ tip: 'ayar', id, deger }),
-      basla: () => cek({ tip: 'basla' }), geri: () => cek({ tip: 'menu' }), karistir: () => oda.siraKaristir(),
+      basla: () => cek({ tip: 'basla' }), geri: () => cek({ tip: 'menu' }), karistir: () => oda.siraKaristir(), konus: konusPenceresi,
     }), 'lobi:' + g.oyun);
   } else if (g.sahne === 'lobi') eksikOyun(kurucu);
   else {
     const internetYok = kurucu && oda.bagli && !oda.ag?.acik() && oda.agBeklendi;
     gec(`menu:${g.surum}:${kapida}:${internetYok}`, () => ar.menu({ internetYok,
-      g, kurucu, oyunlar, ...kapi(), sec: oyun => cek({ tip: kurucu ? 'sec' : 'oner', oyun }), ayarlar: ayarlarAc, odaAc: odaPenceresi,
+      g, kurucu, oyunlar, ...kapi(), sec: oyun => cek({ tip: kurucu ? 'sec' : 'oner', oyun }), ayarlar: ayarlarAc, odaAc: odaPenceresi, konus: konusPenceresi,
     }), 'menu');
   }
 }
@@ -309,7 +365,7 @@ function macCiz(g, kurucu, kapida) {
     ekran = 'mac'; ekranTuru = 'mac';
     uyg.replaceChildren(e('section', { sinif: 'ekran mac' },
       e('header', { sinif: 'ust' }, e('div', { sinif: 'mac-baslik' }, e('h1', { sinif: 'mac-ad', metin: `${k.oyun.emoji} ${k.oyun.ad}` }), calisan.ipucu),
-        e('div', { sinif: 'satir' }, calisan.kapi,
+        e('div', { sinif: 'satir' }, calisan.kapi, e('button', { type: 'button', sinif: 'simge-dugme konus-dugme', 'aria-label': 'Sesli konuşma', metin: '🎙️', hidden: true, tikla: konusPenceresi }),
           e('button', { type: 'button', sinif: 'simge-dugme', 'aria-label': 'Oyun menüsü', metin: '☰', tikla: () => oyunMenusu(k.oyun) }))),
       calisan.kopan, calisan.ust, kok, calisan.alt));
     scrollTo(0, 0);
@@ -452,6 +508,7 @@ function ayarlarAc() {
 async function odayiKapat() {
   const o = oda;
   if (!o) return;
+  konusmaBirak();
   oda = null;
   oyunuBirak();
   await o.odayiKapat();
@@ -461,6 +518,7 @@ async function odayiKapat() {
 
 async function hepsiniSil() {
   const o = oda;
+  konusmaBirak();
   oda = null;
   oyunuBirak();
   await o?.odayiKapat();
@@ -488,7 +546,7 @@ document.addEventListener('visibilitychange', () => {
   surumeBak();
   if (calisan) uykuAl();
 });
-addEventListener('pagehide', () => oda?.pagehide());
+addEventListener('pagehide', () => { konusma?.ayril(); oda?.pagehide(); });
 addEventListener('pageshow', o => { if (o.persisted) location.reload(); });
 addEventListener('online', () => oda?.uyandir());
 

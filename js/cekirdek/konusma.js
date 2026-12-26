@@ -1,0 +1,200 @@
+// Sesli konuşma. Ses telefondan telefona gider (WebRTC, uçtan uca şifreli); bağlantı kurma iletileri odanın
+// şifreli kanallarından geçer. Mikrofon yalnız oyuncu "Konuşmaya Katıl" deyince açılır.
+// İleti kaybolabilir: varlık bildirimi yinelenir, yanıtsız teklif yeniden yollanır. Her çiftte kimliği küçük olan arar.
+import { kimlik } from './kripto.js';
+
+const VAR_MS = 4000, YOK_MS = 13000, KURMA_MS = 15000, YINELE_MS = 2500, TOPLA_MS = 2500;
+const simdi = () => performance.now();
+const kisa = (x, n) => typeof x === 'string' && x.length > 0 && x.length <= n;
+
+// Aday adresler tek seferde yollansın diye toplanmaları beklenir.
+const topla = pc => new Promise(t => {
+  if (pc.iceGatheringState === 'complete') { t(); return; }
+  const saat = setTimeout(t, TOPLA_MS);
+  pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(saat); t(); } });
+});
+
+export class Konusma {
+  // s: {buz: [iceServers], ben() -> pid, kisiler() -> bot olmayanların pid listesi, yolla(hedef | '', ileti), degisti(), katildi(pid), uzaktan('kapatti' | 'acti' | 'iste', pid), sessizler: [pid], sakla(liste)}
+  constructor(s) {
+    Object.assign(this, s);
+    this.oturum = null;               // konuşmadaysak rastgele kimlik
+    this.mik = null;
+    this.mikAcik = true;
+    this.sessiz = new Set(this.sessizler);
+    this.esler = new Map();           // pid -> konuşmadaki öteki oyuncu
+    this.saat = setInterval(() => this._tik(), 1000);
+  }
+  get icinde() { return !!this.oturum; }
+
+  async katil() {
+    if (this.icinde || this.isteniyor) return;
+    this.isteniyor = true;
+    try {
+      const m = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (this.kapali) { m.getTracks().forEach(t => t.stop()); return; }
+      this.mik = m;
+      this.mikAcik = true;
+      m.getAudioTracks()[0].addEventListener('ended', () => { if (this.mik === m) this.ayril(); });
+      this.oturum = kimlik(12);
+      for (const e of this.esler.values()) Object.assign(e, { deneme: 0, sonraki: 0 });
+      this._varim('');
+    } finally { this.isteniyor = false; this._bildir(); }
+  }
+
+  ayril() {
+    if (!this.icinde) return;
+    this.yolla('', { t: 'yok' });
+    this.oturum = null;
+    for (const e of this.esler.values()) this._kes(e);
+    this.mik.getTracks().forEach(t => t.stop());
+    this.mik = null;
+    this._bildir();
+  }
+  kapat() { this.ayril(); this.kapali = true; clearInterval(this.saat); }
+
+  // baskasi: mikrofonu başka bir oyuncu kapattı; yalnız o zaman uzaktan geri açılabilir.
+  mikrofon(acik, baskasi = false) {
+    this.mikAcik = acik;
+    this.baskasiKapatti = baskasi && !acik;
+    this.mik?.getAudioTracks().forEach(t => { t.enabled = acik; });
+    if (this.icinde) this._varim('');
+    this._bildir();
+  }
+  // Öteki oyuncunun mikrofonunu herkes için kapatır ya da açar. İleti kaybolursa _tik yineler.
+  uzaktanMik(pid, acik) {
+    const e = this.esler.get(pid);
+    if (!e || !this.icinde) return;
+    e.istek = { a: acik, n: kimlik(6), kez: 0 };
+    this._istekYolla(e);
+  }
+  _istekYolla(e) { e.istek.kez++; this.yolla(e.pid, { t: 'mik', o: this.oturum, h: e.oturum, n: e.istek.n, a: e.istek.a }); }
+  // Kendi kapattığı mikrofon kimsenin isteğiyle habersiz açılmaz; oyuncuya sorulur.
+  _mikIstendi(e, o) {
+    if (e.sonIstek === o.n) return;
+    e.sonIstek = o.n;
+    if (o.a === this.mikAcik) { this._varim(e.pid); return; }
+    if (!o.a) { this.mikrofon(false, true); this.uzaktan('kapatti', e.pid); }
+    else if (this.baskasiKapatti) { this.mikrofon(true); this.uzaktan('acti', e.pid); }
+    else this.uzaktan('iste', e.pid);
+  }
+
+  // Yalnız bu telefonda: o kişinin sesi çalınmaz. Karşı tarafa bildirilmez.
+  sustur(pid, sus) {
+    if (sus) this.sessiz.add(pid); else this.sessiz.delete(pid);
+    const e = this.esler.get(pid);
+    if (e?.ses) e.ses.muted = sus;
+    this.sakla([...this.sessiz]);
+    this._bildir();
+  }
+
+  // 'yok' (konuşmada değil) | 'var' (konuşmada, biz değiliz) | 'kuruluyor' | 'bagli' | 'olmuyor'
+  durum(pid) {
+    const e = this.esler.get(pid);
+    if (!e) return 'yok';
+    if (!this.icinde) return 'var';
+    return e.pc?.connectionState === 'connected' ? 'bagli' : e.deneme >= 2 ? 'olmuyor' : 'kuruluyor';
+  }
+  mikKapali(pid) { return this.esler.get(pid)?.mik === false; }
+
+  _bildir() {
+    const iz = JSON.stringify([this.oturum, this.mikAcik, [...this.sessiz], [...this.esler.keys()].map(p => [p, this.durum(p), this.mikKapali(p)])]);
+    if (iz === this.iz || this.kapali) return;
+    this.iz = iz;
+    this.degisti();
+  }
+  _varim(hedef) { if (hedef === '') this.sonVar = simdi(); this.yolla(hedef, { t: 'var', o: this.oturum, m: this.mikAcik }); }
+
+  _es(pid, oturum) {
+    let e = this.esler.get(pid);
+    if (e?.oturum === oturum) { e.an = simdi(); return e; }
+    if (e) this._kes(e);
+    e = { pid, oturum, an: simdi(), mik: true, deneme: 0, sonraki: 0, n: '', pc: null, ses: null, ileti: null };
+    this.esler.set(pid, e);
+    if (this.icinde) this._varim(pid);
+    else this.katildi(pid);
+    return e;
+  }
+
+  // pid: kurucunun kanal anahtarından belirlediği gönderen; iletideki bir alan değildir.
+  gelen(pid, o) {
+    if (this.kapali || pid === this.ben() || !this.kisiler().includes(pid)) return;
+    if (o.t === 'yok') { const e = this.esler.get(pid); if (e) { this._kes(e); this.esler.delete(pid); } }
+    else if (!kisa(o.o, 40)) return;
+    else if (o.t === 'var') { const e = this._es(pid, o.o); e.mik = o.m !== false; if (e.istek?.a === e.mik) e.istek = null; }
+    else if (o.t === 'mik') { if (this.icinde && o.h === this.oturum && kisa(o.n, 40) && typeof o.a === 'boolean') this._mikIstendi(this._es(pid, o.o), o); }
+    else if (this.icinde && o.h === this.oturum && kisa(o.n, 40) && kisa(o.s, 7000)) {
+      if (o.t === 'teklif' && pid < this.ben()) this._yanitla(this._es(pid, o.o), o).catch(h => console.warn('Konuşma yanıtı kurulamadı', h));
+      else if (o.t === 'yanit') {
+        const e = this.esler.get(pid);
+        if (e?.oturum === o.o && e.n === o.n && e.pc?.signalingState === 'have-local-offer') e.pc.setRemoteDescription({ type: 'answer', sdp: o.s }).catch(h => console.warn('Konuşma yanıtı geçersiz', h));
+      }
+    }
+    this._bildir();
+  }
+
+  _kur(e, n) {
+    this._kes(e);
+    const pc = new RTCPeerConnection({ iceServers: this.buz });
+    Object.assign(e, { pc, n, bas: simdi(), sonYolla: 0, ileti: null });
+    for (const t of this.mik.getAudioTracks()) pc.addTrack(t, this.mik);
+    pc.addEventListener('track', o => {
+      if (e.pc !== pc || o.track.kind !== 'audio') return;
+      const a = new Audio();
+      a.autoplay = true;
+      a.muted = this.sessiz.has(e.pid);
+      a.srcObject = new MediaStream([o.track]);
+      a.play().catch(() => { /* ses gelince kendiliğinden başlar */ });
+      e.ses = a;
+    });
+    pc.addEventListener('connectionstatechange', () => {
+      if (e.pc !== pc) return;
+      if (pc.connectionState === 'connected') e.deneme = 0;
+      else if (pc.connectionState === 'disconnected') e.bas = simdi();   // kendi düzelsin diye süre tanınır
+      this._bildir();
+    });
+    return pc;
+  }
+  _kes(e) {
+    e.pc?.close();
+    if (e.ses) { e.ses.pause(); e.ses.srcObject = null; }
+    e.pc = null; e.ses = null; e.ileti = null;
+  }
+  _gonder(e) { e.sonYolla = simdi(); this.yolla(e.pid, e.ileti); }
+
+  async _ara(e) {
+    const pc = this._kur(e, kimlik(9));
+    await pc.setLocalDescription(await pc.createOffer());
+    await topla(pc);
+    if (e.pc !== pc || !this.icinde) return;
+    e.ileti = { t: 'teklif', o: this.oturum, h: e.oturum, n: e.n, s: pc.localDescription.sdp };
+    this._gonder(e);
+  }
+  async _yanitla(e, o) {
+    if (e.n === o.n) { if (e.ileti) this._gonder(e); return; }     // teklif yinelendi: yanıt yolda kaybolmuş
+    const pc = this._kur(e, o.n);
+    await pc.setRemoteDescription({ type: 'offer', sdp: o.s });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await topla(pc);
+    if (e.pc !== pc || !this.icinde) return;
+    e.ileti = { t: 'yanit', o: this.oturum, h: e.oturum, n: e.n, s: pc.localDescription.sdp };
+    this._gonder(e);
+  }
+
+  _tik() {
+    const an = simdi(), ben = this.ben(), odada = this.kisiler();
+    if (this.icinde && an - this.sonVar >= VAR_MS) this._varim('');
+    for (const e of [...this.esler.values()]) {
+      const bagli = e.pc?.connectionState === 'connected';
+      // Ses sürüyorsa kurucunun kısa kopması konuşmayı kesmez.
+      if (!odada.includes(e.pid) || (!bagli && an - e.an > YOK_MS)) { this._kes(e); this.esler.delete(e.pid); continue; }
+      if (this.icinde && e.istek) { if (e.istek.kez < 4) this._istekYolla(e); else e.istek = null; }
+      if (!this.icinde || bagli) continue;
+      if (e.pc) {
+        if (e.pc.connectionState === 'failed' || an - e.bas > KURMA_MS) { this._kes(e); e.deneme++; e.sonraki = an + Math.min(2000 * e.deneme, 15000); }
+        else if (e.ileti?.t === 'teklif' && e.pc.signalingState === 'have-local-offer' && an - e.sonYolla > YINELE_MS) this._gonder(e);
+      } else if (ben < e.pid && an >= e.sonraki) this._ara(e).catch(h => console.warn('Konuşma teklifi kurulamadı', h));
+    }
+    this._bildir();
+  }
+}
