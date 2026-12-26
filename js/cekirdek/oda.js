@@ -621,7 +621,8 @@ export class Oda {
       if (kurucu && h.hemen === true) return this._rovansKur();
       if (mac.rovans.includes(pid)) return false;
       mac.rovans.push(pid);
-      if (mac.koltuklar.every(p => mac.rovans.includes(p) || this._kisi(p)?.bot || !this._pidBagli(p))) this._rovansKur();
+      // Bağlantısı bir an kopan oyuncu dışarıda kalmasın: beklenir, kurucu isterse beklemeden başlatır.
+      if (mac.koltuklar.every((p, i) => mac.rovans.includes(p) || mac.ayrilan.includes(i) || !this._kisi(p) || this._kisi(p).bot)) this._rovansKur();
       return true;
     }
     if (!kurucu) return false;

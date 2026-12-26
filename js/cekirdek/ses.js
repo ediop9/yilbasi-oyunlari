@@ -151,6 +151,52 @@ const TARIF = {
   simsek: [1.1, 0.6, (k, c) => { const y = yankili(k, c, 0.8, 0.5); for (let i = 0; i < 9; i++) gur(k, y, { f: ara(1500, 6500), suz: 'bandpass', q: 1, t: ara(0, 0.2), sure: ara(0.02, 0.09), atak: 0.001, guc: ara(0.4, 1) }); ton(k, y, { f: [1900, 90], tip: 'sawtooth', sure: 0.22, atak: 0.001, guc: 0.3 }); }],
   havai: [1.7, 0.45, (k, c) => { const y = yankili(k, c, 1, 0.6); ton(k, y, { f: [500, 1900], sure: 0.4, atak: 0.1, guc: 0.1 }); gur(k, y, { f: [1600, 160], renk: 'kahve', t: 0.42, sure: 0.6, guc: 1 }); for (let i = 0; i < 26; i++) gur(k, y, { f: ara(3000, 7000), suz: 'bandpass', q: 3, t: ara(0.5, 1.3), sure: 0.025, atak: 0.001, guc: ara(0.08, 0.3) }); }],
   ruzgar: [1.8, 0.4, (k, c) => { gur(k, c, { f: [350, 1100, 500, 900, 300], suz: 'bandpass', q: 3, sure: 1.7, atak: 0.4, guc: 1 }); }],
+  // Kargaşa Adası
+  hop: [0.25, 0.35, (k, c) => { ton(k, c, { f: [320, 760], tip: 'triangle', sure: 0.16, atak: 0.004 }); }],
+  firlat: [0.3, 0.4, (k, c) => { gur(k, c, { f: [600, 3200, 900], suz: 'bandpass', q: 1.4, sure: 0.24, atak: 0.05, guc: 0.9 }); }],
+  yumruk: [0.5, 0.75, (k, c) => { const y = yankili(k, c, 0.25, 0.35); ton(k, y, { f: [240, 62], sure: 0.2, atak: 0.001, guc: 1 }); gur(k, y, { f: [2600, 500], sure: 0.11, atak: 0.001, guc: 0.9 }); ton(k, y, { f: [900, 380], tip: 'square', sure: 0.05, atak: 0.001, guc: 0.25 }); }],
+  kartopu: [0.45, 0.6, (k, c) => { gur(k, c, { f: [1900, 420], suz: 'bandpass', q: 0.8, sure: 0.2, atak: 0.001, guc: 1 }); ton(k, c, { f: [210, 90], sure: 0.12, atak: 0.001, guc: 0.6 }); for (let i = 0; i < 9; i++) gur(k, c, { f: ara(1600, 4200), suz: 'bandpass', q: 3, t: ara(0.05, 0.32), sure: 0.03, atak: 0.001, guc: ara(0.1, 0.3) }); }],
+  isinlan: [1, 0.4, (k, c) => { const y = yankili(k, c, 0.6, 0.6, false); ton(k, y, { f: [260, 1500, 500, 2100], sure: 0.75, atak: 0.05, guc: 0.4 }); ton(k, y, { f: [390, 2200, 760, 3100], tip: 'triangle', sure: 0.75, atak: 0.08, guc: 0.2 }); }],
+  // Havayı yaran savuruş, sonra uyumsuz çelik tınısı.
+  kilic: [1.1, 0.55, (k, c) => { const y = yankili(k, c, 0.5, 0.45, false); gur(k, y, { f: [900, 5200, 2200], suz: 'bandpass', q: 1.6, sure: 0.2, atak: 0.1, guc: 0.6 }); gur(k, y, { f: 4200, suz: 'highpass', t: 0.14, sure: 0.06, atak: 0.001, guc: 0.9 }); for (const [f, s, g] of [[1130, 0.5, 0.4], [1870, 0.7, 0.4], [2790, 0.55, 0.3], [4310, 0.35, 0.2], [5630, 0.22, 0.14]]) { ton(k, y, { f: [f * 1.01, f], t: 0.14, sure: s, atak: 0.001, guc: g }); ton(k, y, { f: f * 1.007, t: 0.14, sure: s * 0.8, atak: 0.001, guc: g * 0.6 }); } }],
+  ok: [0.75, 0.5, (k, c) => { const y = yankili(k, c, 0.2, 0.3); ton(k, y, { f: [310, 180], tip: 'sawtooth', sure: 0.13, atak: 0.001, guc: 0.45 }); gur(k, y, { f: [1400, 4800, 2400], suz: 'bandpass', q: 2.2, t: 0.02, sure: 0.32, atak: 0.05, guc: 0.8 }); tahta(k, y, 0.34, 0.9); gur(k, y, { f: 2300, suz: 'bandpass', q: 1.5, t: 0.34, sure: 0.05, atak: 0.001, guc: 0.9 }); ton(k, y, { f: [168, 150], tip: 'triangle', t: 0.35, sure: 0.3, atak: 0.002, guc: 0.35 }); }],
+  // Gemi topu: kabaran alev, ardından gülle patlaması.
+  ejder: [3.2, 0.95, (k, c) => {
+    const y = yankili(k, c, 2, 0.7), b = bozucu(k, y, 2.8);
+    gur(k, b, { f: [260, 1500, 800, 2100], suz: 'bandpass', q: 0.8, sure: 0.85, atak: 0.3, guc: 0.9 });
+    for (const m of [1, 1.06, 1.49]) ton(k, b, { f: [62 * m, 118 * m, 84 * m], tip: 'sawtooth', sure: 0.85, atak: 0.2, guc: 0.22 });
+    patlat(k, y, 0.7);
+  }],
+  zincir: [1.1, 0.5, (k, c) => { const y = yankili(k, c, 0.35, 0.4, false); for (let i = 0; i < 15; i++) { const t = i * 0.05 + ara(0, 0.018), f = ara(1500, 3100), g = ara(0.4, 1); ton(k, y, { f, t, sure: 0.09, atak: 0.001, guc: 0.3 * g }); ton(k, y, { f: f * 1.47, t, sure: 0.06, atak: 0.001, guc: 0.22 * g }); gur(k, y, { f: f * 1.2, suz: 'bandpass', q: 3, t, sure: 0.025, atak: 0.001, guc: 0.7 * g }); } ton(k, y, { f: [260, 120], t: 0.78, sure: 0.16, atak: 0.001, guc: 0.7 }); for (const f of [620, 1040, 1710]) ton(k, y, { f, tip: 'triangle', t: 0.78, sure: 0.26, atak: 0.001, guc: 0.22 }); }],
+  // Dev ahtapot: gırtlaktan yükselip alçalan, sonu fokurdayan komik kükreme.
+  devKukre: [2.4, 0.85, (k, c) => {
+    const y = yankili(k, c, 1.3, 0.6), b = bozucu(k, y, 2.4);
+    for (const [m, q, g] of [[2.6, 5, 0.9], [6.2, 6, 0.6], [11, 7, 0.3]]) {
+      const z = k.createBiquadFilter(); z.type = 'bandpass'; z.Q.value = q; kaydir(z.frequency, [150 * m, 260 * m, 190 * m, 110 * m], 0, 1.6); z.connect(b);
+      for (const s of [1, 1.03]) ton(k, z, { f: [92 * s, 172 * s, 138 * s, 158 * s, 70 * s], tip: 'sawtooth', sure: 1.65, atak: 0.12, guc: g });
+    }
+    gur(k, y, { f: [500, 1300, 420], suz: 'bandpass', q: 0.8, sure: 1.5, atak: 0.2, guc: 0.35 });
+    for (let i = 0; i < 16; i++) { const f = ara(170, 430); ton(k, y, { f: [f, f * ara(1.6, 2.4)], t: ara(1.1, 2.1), sure: ara(0.05, 0.12), atak: 0.008, guc: ara(0.15, 0.4) }); }
+  }],
+  devVur: [1.8, 0.95, (k, c) => { const y = yankili(k, c, 1.1, 0.7), b = bozucu(k, y, 3); ton(k, y, { f: [150, 46, 30], sure: 0.7, atak: 0.002, guc: 1 }); gur(k, b, { f: [2400, 260, 80], renk: 'kahve', sure: 0.8, atak: 0.002, guc: 1 }); gur(k, y, { f: 1600, suz: 'bandpass', q: 0.8, sure: 0.09, atak: 0.001, guc: 0.9 }); for (let i = 0; i < 12; i++) gur(k, y, { f: ara(700, 2600), suz: 'bandpass', q: 3, t: ara(0.12, 0.9), sure: ara(0.03, 0.08), atak: 0.001, guc: ara(0.08, 0.3) }); }],
+  // Tıpa, üç yudum, tatlı bir çınlama.
+  iksir: [1.5, 0.42, (k, c) => { const y = yankili(k, c, 0.5, 0.4, false); ton(k, y, { f: [340, 980], sure: 0.07, atak: 0.001, guc: 0.8 }); gur(k, y, { f: 1800, suz: 'bandpass', q: 1.5, sure: 0.03, atak: 0.001, guc: 0.6 }); for (let i = 0; i < 3; i++) { const t = 0.2 + i * 0.17; ton(k, y, { f: [230, 520, 300], t, sure: 0.13, atak: 0.015, guc: 0.6 }); damlalar(k, y, t, t + 0.12, 4, 0.2); } for (const [i, f] of [784, 988, 1319, 1568].entries()) ton(k, y, { f, tip: 'triangle', t: 0.74 + i * 0.06, sure: 0.5, guc: 0.26 }); }],
+  // Neşeli tropik davul: tok bas, tiz kenar vuruşları, çıngırak.
+  davul: [2.1, 0.7, (k, c) => {
+    const y = yankili(k, c, 0.5, 0.35), vur = (t, f, g) => { ton(k, y, { f: [f * 1.5, f, f * 0.94], t, sure: f > 250 ? 0.17 : 0.34, atak: 0.001, guc: g }); ton(k, y, { f: f * 2.3, tip: 'triangle', t, sure: 0.07, atak: 0.001, guc: g * 0.4 }); gur(k, y, { f: 1900, suz: 'bandpass', q: 1.2, t, sure: 0.03, atak: 0.001, guc: g * 0.6 }); };
+    for (const [i, f, g] of [[0, 105, 1], [2, 330, 0.7], [3, 415, 0.75], [4, 105, 0.9], [6, 330, 0.7], [7, 415, 0.6], [8, 262, 0.8], [9, 330, 0.7], [10, 415, 0.8], [12, 105, 1], [12, 523, 0.7]]) vur(i * 0.125, f, g);
+    for (let i = 0; i < 13; i++) gur(k, y, { f: 6200, suz: 'highpass', t: i * 0.125, sure: 0.05, atak: 0.008, guc: i % 2 ? 0.1 : 0.2 });
+  }],
+  makineli: [0.7, 0.6, (k, c) => { const y = yankili(k, c, 0.4, 0.4), b = bozucu(k, y, 2.5); for (let i = 0; i < 5; i++) { const t = i * 0.075; gur(k, b, { f: [3600, 700], t, sure: 0.065, atak: 0.001, guc: 1 }); ton(k, b, { f: [280, 90], t, sure: 0.06, atak: 0.001, guc: 0.8 }); } }],
+  ucakVur: [1.5, 0.85, (k, c) => { const y = yankili(k, c, 0.9, 0.6), b = bozucu(k, y, 3); gur(k, b, { f: [3000, 380, 110], renk: 'kahve', sure: 0.6, atak: 0.002, guc: 1 }); ton(k, y, { f: [210, 60], sure: 0.35, atak: 0.001, guc: 0.9 }); for (const f of [520, 873, 1391, 2210]) ton(k, y, { f: [f, f * 0.92], tip: 'triangle', sure: 0.4, atak: 0.001, guc: 0.24 }); ton(k, y, { f: [980, 240], tip: 'sawtooth', t: 0.12, sure: 0.75, atak: 0.05, guc: 0.13 }); tikirti(k, y, 9, 0.12, 0.8, [1500, 3800], 0.4); }],
+  // Tahtaya saplanan kılıç: tok vuruş, titreyen çelik.
+  sapla: [0.8, 0.75, (k, c) => { const y = yankili(k, c, 0.25, 0.4); tahta(k, y, 0, 1); tahta(k, y, 0.008, 0.8); ton(k, y, { f: [230, 85], sure: 0.18, atak: 0.001, guc: 1 }); gur(k, y, { f: [2800, 700], suz: 'bandpass', q: 0.9, sure: 0.08, atak: 0.001, guc: 1 }); for (let i = 0; i < 6; i++) ton(k, y, { f: 640, tip: 'triangle', t: 0.03 + i * 0.045, sure: 0.055, atak: 0.004, guc: 0.32 * 0.7 ** i }); }],
+  buzKir: [1.2, 0.65, (k, c) => { const y = yankili(k, c, 0.6, 0.45, false); gur(k, y, { f: [5200, 1500], suz: 'bandpass', q: 0.8, sure: 0.09, atak: 0.001, guc: 1 }); ton(k, y, { f: [420, 130], sure: 0.12, atak: 0.001, guc: 0.6 }); for (let i = 0; i < 20; i++) { const f = ara(1700, 5200), t = 0.03 + 0.75 * Math.random() ** 1.8; ton(k, y, { f: [f, f * 0.97], t, sure: ara(0.04, 0.16), atak: 0.001, guc: ara(0.08, 0.26) }); gur(k, y, { f, suz: 'bandpass', q: 4, t, sure: 0.03, atak: 0.001, guc: ara(0.1, 0.4) }); } }],
+  // Üç martı çığlığı, sonuncusu uzaktan.
+  marti: [1.9, 0.4, (k, c) => { const y = yankili(k, c, 1, 0.45, false); for (const [t, m, s, g] of [[0, 1, 0.42, 1], [0.48, 1.08, 0.3, 0.85], [0.84, 0.94, 0.5, 0.5]]) { const z = k.createBiquadFilter(); z.type = 'bandpass'; z.frequency.value = 2300 * m; z.Q.value = 1.4; z.connect(y); ton(k, z, { f: [820 * m, 1480 * m, 1320 * m, 1190 * m, 760 * m], tip: 'sawtooth', t, sure: s, atak: 0.03, guc: 0.7 * g }); ton(k, z, { f: [1640 * m, 2960 * m, 2600 * m, 2380 * m, 1500 * m], t, sure: s, atak: 0.04, guc: 0.4 * g }); } }],
+  suSicra: [1.1, 0.6, (k, c) => { const y = yankili(k, c, 0.4, 0.3); ton(k, y, { f: [330, 95], sure: 0.14, atak: 0.002, guc: 0.6 }); gur(k, y, { f: [700, 3000, 1500], suz: 'bandpass', q: 0.7, sure: 0.5, atak: 0.03, guc: 1.3 }); gur(k, y, { f: [2800, 5200], suz: 'highpass', t: 0.1, sure: 0.6, atak: 0.08, guc: 0.25 }); damlalar(k, y, 0.15, 0.85, 18, 0.2); }],
+  // Kızgın arı sürüsü: birbirinden kayık vızıltılar yaklaşıp uzaklaşır.
+  ari: [1.6, 0.36, (k, c) => { const z = k.createBiquadFilter(); z.type = 'bandpass'; z.Q.value = 0.9; kaydir(z.frequency, [900, 2300, 1300, 2600, 900], 0, 1.5); z.connect(c); for (let i = 0; i < 6; i++) { const f = ara(185, 265); ton(k, z, { f: [f, f * ara(1.05, 1.25), f * ara(0.85, 1), f * ara(1.05, 1.3), f * 0.9], tip: 'sawtooth', t: i * 0.03, sure: 1.35, atak: ara(0.15, 0.45), guc: ara(0.25, 0.5) }); } }],
 
   // Savaş
   top: [2.4, 0.85, (k, c) => {
@@ -230,7 +276,7 @@ const TARIF = {
   }],
 };
 // Telefon hoparlörü derin sesi veremez; bu sesler doyurulur ki orta tonları da dolgun çıksın.
-const DOYUR = { top: 4, uzakTop: 3, patlama: 5, batma: 4, su: 3, damga: 3, zar: 3, adim: 2.5, konma: 3, devril: 2.5, kalk: 2 };
+const DOYUR = { top: 4, uzakTop: 3, patlama: 5, batma: 4, su: 3, damga: 3, zar: 3, adim: 2.5, konma: 3, devril: 2.5, kalk: 2, ejder: 5, devKukre: 3, devVur: 4, davul: 2.5, makineli: 3, ucakVur: 3.5, sapla: 3, yumruk: 2.5 };
 const DONGU = new Set(['deniz']), SAVAS = ['top', 'islik', 'su', 'patlama', 'batma', 'sonar', 'alarm', 'demir', 'duduk', 'can', 'uzakTop', 'deniz', 'gicirti'];
 
 // Sesi hesaplar, tepe düzeyini tarife göre ayarlar.
