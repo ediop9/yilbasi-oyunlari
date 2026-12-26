@@ -141,3 +141,4 @@ input[type=text], textarea {
 body:has(.sonuc-ust) > canvas { z-index: 0 !important; }
 .yeni-surum { flex: none; border-color: var(--altin); }
 .surum-uyarisi { border-color: var(--altin); font-size: .9rem; }
+.kisi-ekle { margin-top: 10px; }
