@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 230" width="240" height="230"><defs><linearGradient id="os-k" x1="0" x2="1"><stop offset="0" stop-color="#6e0f28"/><stop offset=".35" stop-color="#c22c4c"/><stop offset="1" stop-color="#4c0a1c"/></linearGradient><linearGradient id="os-a" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#fff2bd"/><stop offset=".5" stop-color="#f0b23c"/><stop offset="1" stop-color="#94600f"/></linearGradient><linearGradient id="os-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a66d8"/><stop offset="1" stop-color="#1b2a78"/></linearGradient><radialGradient id="os-i"><stop offset="0" stop-color="#fff2b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf5c" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="120" cy="216" rx="104" ry="13" fill="#000" opacity=".5"/>
+<path d="M22 168H218L206 212Q120 226 34 212Z" fill="url(#os-k)"/><path d="M50 172L46 214M86 174L84 219M120 175V220M154 174L156 219M190 172L194 214" stroke="#3a0715" stroke-width="3" opacity=".5"/>
+<ellipse cx="120" cy="168" rx="99" ry="15" fill="#7d1630"/><ellipse cx="120" cy="164" rx="99" ry="15" fill="#d8405f"/><path d="M22 169Q24 184 120 184T218 169" fill="none" stroke="url(#os-a)" stroke-width="5"/>
+<path d="M30 183q8 12 0 16M210 183q-8 12 0 16" stroke="url(#os-a)" stroke-width="5" stroke-linecap="round" fill="none"/>
+<ellipse cx="120" cy="86" rx="112" ry="82" fill="url(#os-i)" opacity=".7"/>
+<path d="M58 92H182V158Q120 170 58 158Z" fill="url(#os-l)"/><path d="M58 92H182V106Q120 116 58 106Z" fill="#0d1650" opacity=".5"/>
+<path d="M50 64Q120 48 190 64V96Q120 108 50 96Z" fill="#5d79ea"/><path d="M50 64Q120 48 190 64V72Q120 56 50 72Z" fill="#93a8ff"/>
+<path d="M106 58Q120 56 134 58V163Q120 165 106 163Z" fill="url(#os-a)"/>
+<path d="M120 58Q82 60 72 38Q70 18 92 22Q112 28 120 58ZM120 58Q158 60 168 38Q170 18 148 22Q128 28 120 58Z" fill="url(#os-a)" stroke="#8f5c0e" stroke-width="2"/><path d="M116 54Q92 52 84 38Q86 30 95 34Q108 40 116 54ZM124 54Q148 52 156 38Q154 30 145 34Q132 40 124 54Z" fill="#9a6410"/><ellipse cx="120" cy="56" rx="12" ry="10" fill="#ffe79c" stroke="#8f5c0e" stroke-width="2"/>
+<path d="M66 100V150" stroke="#9fb2ff" stroke-width="5" stroke-linecap="round" opacity=".55"/></svg>
