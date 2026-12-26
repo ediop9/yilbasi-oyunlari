@@ -34,8 +34,10 @@ function dusun(g, b) {
   const yanlis = new Set(benim.filter((x) => x.tur === 'tahmin').map((x) => tahminKarti(mod, x.metin) ?? x.metin));
   // Masada görülen ve önceki ellerde çıkan kartlar bende olamaz.
   const cikan = new Set([...(b.bellek.cikan || []), ...g.kart.filter(Boolean)]);
-  let aday = bil.kart.filter((k) => !cikan.has(k) && !yanlis.has(k)).map((kart) => ({ kart, p: agirlik(kart, bilgi) }));
-  if (!aday.length) aday = bil.kart.map((kart) => ({ kart, p: agirlik(kart, bilgi) }));
+  // Tahtalı'da kart yalnız raftaki hayvanlardan biridir.
+  const havuz = g.tahta ? bil.kart.filter((k) => g.tahta.includes(k)) : bil.kart;
+  let aday = havuz.filter((k) => !cikan.has(k) && !yanlis.has(k)).map((kart) => ({ kart, p: agirlik(kart, bilgi) }));
+  if (!aday.length) aday = havuz.map((kart) => ({ kart, p: agirlik(kart, bilgi) }));
   const t = aday.reduce((x, y) => x + y.p, 0);
   aday.forEach((x) => { x.p /= t; });
   aday.sort((x, y) => y.p - x.p);
@@ -74,6 +76,14 @@ function sira(g, b) {
     if (!soru || yeter) return hamle({ tip: 'tahmin', metin: bir.kart }, 2600 + b.rastgele() * 2600);
     return hamle({ tip: 'soruYaz', metin: soru.soru }, 2400 + b.rastgele() * 2800);
   });
+}
+
+// Tahtalı: aldığı cevaplara uymayanları indirir; karşıya yalnız kalan sayı gider.
+function tahtaSay(g, b) {
+  if (!g.tahta || g.asama !== 'SORU' || !g.gunluk.some((x) => x.kim === b.ben)) return null;
+  const { aday } = dusun(g, b);
+  const n = aday.filter((x) => x.p > aday[0].p * 0.2).length;
+  return n < g.ayakta[b.ben] ? hamle({ tip: 'tahtaSay', elNo: g.elNo, n }, 900) : null;
 }
 
 const sonTahmin = (g, b) => kararli(b, `son:${g.elNo}`, () => {
@@ -160,5 +170,5 @@ export default function bot(g, b) {
     return hizliBot(g, b, mod && !mod.kaynak ? liste.filter((x) => x.grup === mod.id) : liste);
   }
   kartlariYaz(g, b);
-  return g.tur === 'masa' ? masa(g, b) : duello(g, b);
+  return g.tur === 'masa' ? masa(g, b) : tahtaSay(g, b) ?? duello(g, b);
 }

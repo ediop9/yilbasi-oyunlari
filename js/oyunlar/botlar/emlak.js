@@ -25,8 +25,8 @@ function takasUygun(g, ben) {
 }
 
 function teklifBul(g, ben, b) {
-  const p = g.oyuncular[ben], son = g.turSayisi - g.tur;
-  if (!(g.teklifHak > 0) || son < 2 || b.bellek.teklifTur === g.tur) return null;
+  const p = g.oyuncular[ben];
+  if (!(g.teklifHak > 0) || b.bellek.teklifTur === g.tur) return null;
   for (const k of V.kareler) {
     const { sahip } = g.kareler[k.no], e = esler(k.no);
     if (sahip === null || sahip === ben || !e.length || !e.every((n) => g.kareler[n].sahip === ben) || !satilabilir(g, sahip, k.no)) continue;
@@ -49,9 +49,9 @@ export default function bot(g, b) {
     return d({ eylem: 'TAS', tas: bos[Math.floor(b.rastgele() * bos.length)] }, 1500);
   }
   if (!g.siraSende) return null;
-  const erken = g.tur < g.turSayisi * 0.6;
+  const erken = g.kareler.filter((k) => k.sahip === null).length > 11; // boş yer çokken gezmek kazandırır
   // Önündeki 12 karede ödenebilecek en büyük kiraya göre yastık.
-  const korku = Math.max(0, ...V.kareler.filter((k) => { const u = (k.no - p.poz + 24) % 24; return u > 1 && u < 13 && g.kareler[k.no].sahip !== null && g.kareler[k.no].sahip !== ben; }).map((k) => kiraHesapla(g, k.no)));
+  const korku = Math.max(0, ...V.kareler.filter((k) => { const u = (k.no - p.poz + V.kareler.length) % V.kareler.length; return u > 1 && u < 13 && g.kareler[k.no].sahip !== null && g.kareler[k.no].sahip !== ben; }).map((k) => kiraHesapla(g, k.no)));
   const yastik = Math.min(260, 50 + korku * 0.6);
   switch (g.asama) {
     case 'takas': return d({ eylem: takasUygun(g, ben) ? 'TAKAS_KABUL' : 'TAKAS_RED' }, 2600);
@@ -74,7 +74,7 @@ export default function bot(g, b) {
     case 'insa': {
       const aday = V.kareler.filter((k) => kurulabilir(g, ben, k.no) && p.para - evFiyati(k.no) >= yastik)
         .map((k) => ({ no: k.no, kar: (k.kira[2 + g.kareler[k.no].seviye] - k.kira[1 + g.kareler[k.no].seviye]) / evFiyati(k.no) })).sort((x, y) => y.kar - x.kar)[0];
-      return d(aday && g.tur < g.turSayisi ? { eylem: 'EV_KUR', kare: aday.no } : { eylem: 'TUR_BITIR' }, 1000);
+      return d(aday ? { eylem: 'EV_KUR', kare: aday.no } : { eylem: 'TUR_BITIR' }, 1000);
     }
     case 'borc': return d(kendiliginden(g), 1000);
     default: return aktifler(g).length ? d(kendiliginden(g)) : null;
