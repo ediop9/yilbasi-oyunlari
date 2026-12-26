@@ -99,6 +99,14 @@
 .bt-tahta.inik .bt-yuz { transform: rotateX(80deg); filter: brightness(.5) saturate(.6); transition: transform .2s cubic-bezier(.6, 0, 1, .7), filter .2s; }
 .bt-tahta.secili .bt-yuz { transform: translateY(-3px) scale(1.06); border-color: var(--altin); box-shadow: 0 0 0 3px var(--altin), 0 0 14px 3px rgb(255 214 116 / .8); filter: none; }
 .bt-tahta.benim .bt-yuz { transform: none; filter: none; background: linear-gradient(#f1fff6, #a9e8c4); box-shadow: 0 0 0 3px var(--yesil), 0 0 14px 3px rgb(90 220 150 / .7); }
+.bt-yazili { padding: 0 1px; }
+.bt-yazili .bt-ad { line-height: 1.12; }
+.bt-raf.bt-unluler .bt-tahta { height: 64px; }
+.kalabalik .bt-raf.bt-unluler .bt-tahta { height: 60px; }
+.bt-fotolu { justify-content: flex-start; gap: 0; }
+.bt-fotolu .bt-ad { flex: 1; display: flex; align-items: center; line-height: 1; }
+.bt-foto { flex: none; width: 100%; aspect-ratio: 1; background: #d9c9a8 url('../../gorsel/unluler.jpg') no-repeat; }
+.kalabalik .bt-foto { width: 86%; }
 .bt-raf.kurulur .bt-yuz { animation: bt-kur .34s cubic-bezier(.3, 1.4, .5, 1) calc(var(--s) * 45ms) backwards; }
 @keyframes bt-kur { from { transform: rotateX(80deg); } }
 @media (prefers-reduced-motion: reduce) { .bt-yuz, .bt-sira i { transition: none !important; animation: none !important; } }
