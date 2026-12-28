@@ -3,7 +3,7 @@
 // localhost'ta: önce ağ, böylece geliştirirken hep son dosya görünür (?yayin=1 ile yayındaki gibi).
 // Aşağıdaki bölümü araclar/yayin-hazirla.ps1 yazar; elle değiştirme.
 // <liste>
-const SURUM = '2dc2700bdbe4';
+const SURUM = 'b73664bb9797';
 const DOSYALAR = {
   './': '47f377b66306fb71',
   './css/masa.css': '959b0b8fb3d72da0',
@@ -178,7 +178,7 @@ const DOSYALAR = {
   './js/cekirdek/oyunlar.js': 'bfdd4b80af13e841',
   './js/cekirdek/sahne.js': '27996465a6900099',
   './js/cekirdek/ses.js': '9e893642fc976cb6',
-  './js/cekirdek/surum.js': 'f979f4d4c6fec39a',
+  './js/cekirdek/surum.js': '113b2532ce60063a',
   './js/cekirdek/uygulama.js': '8852e54a39739501',
   './js/oyunlar/adam-asmaca.js': '9ce9fad0ce4ff8ea',
   './js/oyunlar/amiral-batti.js': '19b8a0219b5a1b37',
@@ -222,11 +222,11 @@ const DOSYALAR = {
   './js/oyunlar/emlak.js': '54b094dccd5394e9',
   './js/oyunlar/gizli-teklif.js': 'ec4c641cb933308b',
   './js/oyunlar/harf-firtinasi.js': '1f1e9a9c07bf1853',
-  './js/oyunlar/kargasa-arena-model.js': '7169e9483dd3b623',
-  './js/oyunlar/kargasa-arena.js': '25259cdd55967d45',
+  './js/oyunlar/kargasa-arena-model.js': 'd11232d3796c0b22',
+  './js/oyunlar/kargasa-arena.js': '8043b54f01cb6e4e',
   './js/oyunlar/kargasa-cizici.js': 'c1a4ea02ef352c3f',
   './js/oyunlar/kargasa-kural.js': '7bd1d3f19fe49ee6',
-  './js/oyunlar/kargasa-mini.js': 'eb5a5332e7aac8fc',
+  './js/oyunlar/kargasa-mini.js': 'e097ad75017cf260',
   './js/oyunlar/kargasa-model.js': '9c04e5687061d25a',
   './js/oyunlar/kargasa.js': '588d7ca1c08b9ce4',
   './js/oyunlar/ortak-anlatma.js': 'c53f65fed3d01cd1',
