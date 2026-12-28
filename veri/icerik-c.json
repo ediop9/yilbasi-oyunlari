@@ -122,6 +122,12 @@
     { "id": "k29", "baslik": "Çatı Bakımı", "metin": "Kar çatıları zorladı. Her ev seviyesi için 20 Altın öde.", "etki": "bakim", "deger": 20 },
     { "id": "k30", "baslik": "İmece", "metin": "Konu komşu geldi: tamamladığın en ucuz takıma bedava bir ev. Yer yoksa 80 Altın al.", "etki": "bedavaEv", "deger": 80 },
     { "id": "k31", "baslik": "Esnaf Dayanışması", "metin": "Servetin rakibinden azsa 150, değilse 40 Altın al.", "metinCok": "Servetin ortalamanın altındaysa 150, değilse 40 Altın al.", "etki": "geride", "deger": 150, "digerDeger": 40 },
-    { "id": "k32", "baslik": "Yeni Yıl Dileği", "metin": "Dileğin yarım tuttu. Servetin rakibinden azsa 120, değilse 30 Altın al.", "metinCok": "Dileğin yarım tuttu. Servetin ortalamanın altındaysa 120, değilse 30 Altın al.", "etki": "geride", "deger": 120, "digerDeger": 30 }
+    { "id": "k32", "baslik": "Yeni Yıl Dileği", "metin": "Dileğin yarım tuttu. Servetin rakibinden azsa 120, değilse 30 Altın al.", "metinCok": "Dileğin yarım tuttu. Servetin ortalamanın altındaysa 120, değilse 30 Altın al.", "etki": "geride", "deger": 120, "digerDeger": 30 },
+    { "id": "k33", "baslik": "Sarı Taksi", "metin": "Tam önünde durdu! Taksi kozunu sakla: bir gün zar yerine istediğin kareye gidersin.", "etki": "koz", "koz": "taksi" },
+    { "id": "k34", "baslik": "Dört Yapraklı Yonca", "metin": "Karın altında buldun. Uğurlu Zar kozunu sakla: zarların toplamını sen seçersin.", "etki": "koz", "koz": "ugur" },
+    { "id": "k35", "baslik": "Zabıta Amcan Var", "metin": "Zabıta kozunu sakla: rakibinin bir yerini 3 tur mühürletirsin.", "etki": "koz", "koz": "zabita" },
+    { "id": "k36", "baslik": "Işıklı Vitrin", "metin": "Vitrin ışıkları göz alıyor. Kozu sakla: bir yerinin kirası 3 tur iki katına çıkar.", "etki": "koz", "koz": "vitrin" },
+    { "id": "k37", "baslik": "Tanıdık Taksici", "metin": "\"Abi nereye?\" dedi. Bir Taksi kozu senin.", "etki": "koz", "koz": "taksi" },
+    { "id": "k38", "baslik": "Şikâyet Hattı", "metin": "Bir telefon yetti. Bir Zabıta kozu senin.", "etki": "koz", "koz": "zabita" }
   ]
 }
