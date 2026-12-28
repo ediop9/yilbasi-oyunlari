@@ -525,27 +525,56 @@ const balta = {
   skor: (d, o) => o.puan, yaz: (s) => `${s} kılıç`,
 };
 
-// ---------------------------------------------------------------- 14. Palmiye Tırmanışı
+// ---------------------------------------------------------------- 14. Yükseğe Zıpla
+// Karakter kendi kendine zıplar; oyuncu yalnız sağa sola götürür. (Kimlik eski kayıtlar için 'tirmanis' kaldı.)
+export const ZIPLA = { W: 2.15, HIZ: 8.7, YAY: 14.5, G: 16.5, DUS: 3.4 };
+export const katX = (k, t) => (k.gx ? k.x + Math.sin(t * k.fr + k.f) * k.gx : k.x);
 const tirmanis = {
-  id: 'tirmanis', ad: 'Palmiye Tırmanışı', emoji: '🌴', sure: 30, kontrol: 'yan', yonerge: 'Sola ya da sağa dokunup palmiyeye tırman. Sıradaki basamakta yengeç olan yana dokunma, sersemlersin!',
-  kur(r) { const engel = [0, 0]; for (let y = 1; engel.length < 420;) { if (r() < 0.45) y = -y; engel.push(r() < 0.16 ? 0 : y); } return { engel }; },
-  oyuncu: () => kisi(0, 0, { yon: Math.PI, adim: 0, taraf: -1, adimT: -9 }),
-  adim(d, o, g, t) {
-    o.x += (o.taraf * 0.6 - o.x) * 0.25;
-    if (!g.yan || t < o.dok || t - o.adimT < 0.1) return;
-    o.adimT = t;
-    if (d.engel[o.adim + 1] === g.yan) { o.dok = t + 0.9; o.olay = 'vuruldu'; return; }
-    o.taraf = g.yan; o.adim++; o.puan = o.adim; o.y = o.adim * 0.5; o.olay = 'koydu';
+  id: 'tirmanis', ad: 'Yükseğe Zıpla', emoji: '🌴', sure: 35, kontrol: 'cubuk', etiketBoy: 1.5, kontrolMetni: 'Ekrana basılı tut, sağa sola sürükle',
+  yonerge: 'Karakterin kendi kendine zıplar, sen sağa sola götür. Tahtadan tahtaya çık! Davul seni havaya fırlatır, çatlak tahta bir kez taşır. En yükseğe çıkan kazanır.',
+  kur(r) {
+    const kat = [{ y: 0, x: 0, w: 2.4, tip: 'kat' }];
+    for (let y = 0, x = 0, n = 0, once = 'kat'; y < 260; n++) {
+      y += ara(r, 1.05, 1.25 + Math.min(0.5, y * 0.01));
+      x = kis(x + (r() < 0.5 ? -1 : 1) * ara(r, 0.7, 1.9), -1.55, 1.55);
+      const q = r(), tip = n < 3 ? 'kat' : once === 'kat' && q < 0.1 ? 'yay' : once !== 'catlak' && q < 0.1 + Math.min(0.25, y * 0.006) ? 'catlak' : 'kat';
+      const gezer = tip === 'kat' && y > 9 && r() < Math.min(0.4, y * 0.01), w = Math.max(0.5, 0.74 - y * 0.004);
+      kat.push({ y, x: gezer ? x * 0.4 : x, w: tip === 'yay' ? 0.55 : w, tip, ...(gezer ? { gx: ara(r, 0.6, 1), fr: ara(r, 0.8, 1.4), f: r() * 6.28 } : {}) });
+      if (tip === 'kat' && r() < 0.25) kat.push({ y: y + 0.25, x: kis(x + (x > 0 ? -2.1 : 2.1), -1.55, 1.55), w, tip: r() < 0.3 ? 'catlak' : 'kat' });
+      once = tip;
+    }
+    return { kat };
+  },
+  oyuncu: (d, p, n) => kisi((p - (n - 1) / 2) * 0.6, 0, { son1: 0, guvenli: 0, taban: 0, kirik: [], vy: ZIPLA.HIZ }),
+  adim(d, o, g, t, dt) {
+    if (t < o.dok) { const k = d.kat[o.guvenli]; o.x = katX(k, t); o.y = k.y; o.vx = 0; return; } // düştükten sonra kısa bekleme
+    o.vx += ((g.x || 0) * 5.2 - o.vx) * (1 - Math.exp(-dt * 12));
+    o.x = kis(o.x + o.vx * dt, -ZIPLA.W, ZIPLA.W);
+    const once = o.y;
+    o.vy -= ZIPLA.G * dt; o.y += o.vy * dt;
+    if (o.vy < 0) {
+      const i = d.kat.findIndex((k, j) => k.y <= once + 1e-6 && k.y >= o.y && Math.abs(o.x - katX(k, t)) < k.w + 0.22 && !o.kirik.some((q) => q.i === j));
+      if (i >= 0) {
+        const k = d.kat[i];
+        o.y = k.y; o.taban = k.y; o.son1 = i; o.vy = k.tip === 'yay' ? ZIPLA.YAY : ZIPLA.HIZ; o.olay = k.tip === 'yay' ? 'tam' : 'zipladi'; o.zipT = t;
+        if (k.tip === 'catlak') o.kirik.push({ i, t }); else o.guvenli = i;
+        const m = Math.round(k.y);
+        if (m > o.puan) { if (Math.floor(m / 10) > Math.floor(o.puan / 10)) o.olay = 'gecti'; o.puan = m; }
+      } else if (o.y < o.taban - ZIPLA.DUS) { o.dok = t + 0.9; o.vy = ZIPLA.HIZ; o.taban = d.kat[o.guvenli].y; o.kirik = []; o.olay = 'vuruldu'; }
+    }
   },
   bot(d, o, t, r) {
-    if (t < o.dok) { o.karar = o.dok + 0.15; return {}; }
-    if (t < (o.karar ?? 0.3)) return {};
-    o.usta ??= ara(r, 0.19, 0.27);
-    const e = d.engel[o.adim + 1], degisir = e === o.taraf;
-    o.karar = t + o.usta * ara(r, 0.75, 1.3) + (degisir ? 0.05 : 0);
-    return { yan: r() < (degisir ? 0.06 : 0.012) ? (e || 1) : e ? -e : o.taraf };
+    o.usta ??= ara(r, 0.25, 0.7);
+    if (o.bak !== o.zipT || o.hedef === undefined) { // her zıplayışta yeni hedef: erişebildiği en yüksek tahta
+      o.bak = o.zipT;
+      const erim = o.taban + (o.vy > ZIPLA.HIZ + 0.5 ? 5.9 : 2.1), l = d.kat.map((k, i) => i).filter((i) => d.kat[i].y > o.taban + 0.1 && d.kat[i].y < erim && !o.kirik.some((q) => q.i === i));
+      o.hedef = l.length ? l.at(r() < o.usta ? -1 : 0) : o.guvenli;
+      o.sapma = (r() - 0.5) * (r() < 0.8 ? 0.7 : 3.2); o.geckal = t + ara(r, 0.12, 0.42);
+    }
+    if (t < o.geckal) return { x: 0, z: 0 };
+    return { x: kis((katX(d.kat[o.hedef], t + 0.15) + o.sapma - o.x) * 2.5, -1, 1), z: 0 };
   },
-  skor: (d, o) => o.puan, yaz: (s) => `${s} basamak`,
+  skor: (d, o) => o.puan, yaz: (s) => `${s} metre`,
 };
 
 // ---------------------------------------------------------------- 15. Deniz Uçağı

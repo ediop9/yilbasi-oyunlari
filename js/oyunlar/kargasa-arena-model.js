@@ -68,12 +68,22 @@ export const kancaSapAgi = tembel((y) => { // ucu +y: renkli saplı gemici kanca
   y.ile(MAL.altin).loft([[0.05, 0.05, 0.05], [0.08, 0.07, 0.07], [0.11, 0.045, 0.045]], C.altin, 18, 2); y.ile(MAL.boya).loft([[-0.3, 0.05, 0.05], [-0.2, 0.062, 0.062], [-0.05, 0.05, 0.05], [0.06, 0.045, 0.045]], null, 18).kure(0, -0.33, 0, 0.075, 0.07, 0.075, null, 16, 10);
 });
 export const govdeAgi = tembel((y) => { for (let i = 0; i < 16; i++) y.ile(MAL.ahsap).loft([[i * 0.5, 0.33, 0.33], [i * 0.5 + 0.38, 0.4, 0.4], [i * 0.5 + 0.47, 0.41, 0.41], [i * 0.5 + 0.5, 0.35, 0.35]], ton('#c08a52', 0.9 + (i % 2) * 0.16), 24, 2); }); // 8 boyunda palmiye gövdesi, üst üste dizilir
-export const dalAgi = tembel((y) => { // +x yönünde: ceviz salkımlı kısa dal (tırmanış engeli)
-  y.ile(MAL.ahsap).yuzey(10, 10, (u, v) => { const a = u * IKI, r = 0.075 - v * 0.03; return [0.25 + v * 0.62, Math.sin(v * 2.4) * 0.13 + Math.cos(a) * r, Math.sin(a) * r]; }, C.odunK); for (let i = 0; i < 4; i++) y.grup({ x: 0.75, y: 0.1, ry: -0.9 + i * 0.6, rz: 0.35 - (i % 2) * 0.5 }, () => y.ile(MAL.yaprak).yuzey(8, 10, (u, v) => { const g = Math.sin(v * PI * 0.92 + 0.12) * 0.11; return [v * 0.6, -v * v * 0.25 + Math.abs(u - 0.5) * -0.1, (0.5 - u) * 2 * g]; }, i % 2 ? C.yaprak : C.yaprakA, false)); for (const [a, b, c] of [[0.72, -0.12, 0.12], [0.88, -0.1, -0.04], [0.66, -0.15, -0.12]]) y.ile(MAL.kurk).kure(a, b, c, 0.14, 0.14, 0.14, '#8a5832', 16, 12);
+// Yükseğe Zıpla: üstü y=0, yarı eni 1 (ox ile daralır)
+const tahtalar = (y, n, renk, bosluk, egri) => { for (let i = 0; i < n; i++) y.ile(MAL.ahsap).grup({ x: -1 + (i + 0.5) * (2 / n), y: -0.07 - hash(i, 3) * egri, ry: (hash(i, 5) - 0.5) * egri * 2, rz: (hash(i, 7) - 0.5) * egri * 2.5 }, () => y.kutu(0, 0, (hash(i, 9) - 0.5) * 0.08, 2 / n - bosluk, 0.13, 1, ton(renk, 0.88 + hash(i, 11) * 0.24), 0.02)); };
+export const katAgi = tembel((y) => { // iki kirişe çakılı tahtalar, önünde yapraklar
+  tahtalar(y, 6, C.odunA, 0.02, 0.015); for (const z of [-0.32, 0.32]) y.ile(MAL.ahsap).kutu(0, -0.19, z, 1.86, 0.11, 0.13, C.odunK, 0.02);
+  y.ile(MAL.yaprak); for (let i = 0; i < 9; i++) y.grup({ x: -0.88 + i * 0.22, y: -0.12, z: 0.46, ry: (hash(i, 2) - 0.5) * 0.9 }, () => y.yuzey(6, 7, (u, v) => { const g = Math.sin(v * PI * 0.9 + 0.2) * 0.11; return [(u - 0.5) * 2 * g, 0.03 - v * v * (0.3 + hash(i, 4) * 0.12), v * 0.16]; }, i % 2 ? C.yaprak : C.yaprakA, false));
 });
-export const yengecAgi = tembel((y) => { // gövdeye tutunan kızgın yengeç, +z'ye bakar
-  y.ile(MAL.boya).kure(0, 0, 0, 0.27, 0.18, 0.18, C.kirmizi, 24, 16); for (const s of [-1, 1]) { y.silindir(s * 0.1, 0.12, 0.08, 0.022, 0.02, 0.14, C.kirmizi, 8).kure(s * 0.1, 0.28, 0.09, 0.062, 0.062, 0.062, '#ffffff', 14, 10).kure(s * 0.095, 0.275, 0.14, 0.03, 0.034, 0.02, '#15161a', 10, 8); y.grup({ x: s * 0.36, y: 0.12, z: 0.08, rz: -s * 0.5 }, () => y.kure(0, 0, 0, 0.11, 0.13, 0.08, '#ff6a4a', 16, 10).kure(s * 0.05, 0.13, 0, 0.045, 0.09, 0.05, '#ff6a4a', 12, 8).kure(-s * 0.06, 0.12, 0, 0.035, 0.07, 0.04, '#ff6a4a', 12, 8)); for (let i = 0; i < 3; i++) y.grup({ x: s * 0.2, y: -0.08, z: 0.08 - i * 0.08, rz: s * (0.7 + i * 0.15) }, () => y.silindir(0, -0.22, 0, 0.01, 0.026, 0.22, C.kirmizi, 8)); } y.kutu(0, -0.03, 0.17, 0.12, 0.022, 0.03, '#5c120e', 0.01);
+export const catlakAgi = tembel((y) => { // boz, eğri büğrü, aralıklı tahtalar
+  tahtalar(y, 5, '#8d8478', 0.09, 0.09); y.ile(MAL.kumas); for (const x of [-0.55, 0.5]) y.grup({ x, y: -0.08, rz: PI / 2 }, () => y.halka(0, 0, 0, 0.1, 0.02, C.halat, 14, 6));
+  y.ile(MAL.boya); for (const [x, z, a] of [[-0.3, 0.1, 0.6], [-0.12, -0.12, -0.7], [0.1, 0.12, 0.7], [0.3, -0.08, -0.6]]) y.grup({ x, y: 0.004, z, ry: a }, () => y.kutu(0, 0, 0, 0.32, 0.012, 0.035, '#2c2119', 0.004));
 });
+export const davulAgi = tembel((y) => { // fırlatan davul
+  y.ile(MAL.boya).loft([[-0.5, 0.4, 0.4], [-0.3, 0.5, 0.5], [-0.06, 0.52, 0.52]], C.kirmizi, 36, 2); y.ile(MAL.deri).silindir(0, -0.06, 0, 0.53, 0.52, 0.06, C.krem, 36);
+  y.ile(MAL.altin).halka(0, -0.05, 0, 0.53, 0.03, C.altin, 36, 8).halka(0, -0.48, 0, 0.42, 0.03, C.altin, 36, 8);
+  y.ile(MAL.kumas); for (let i = 0; i < 12; i++) { const a = (i / 12) * IKI; y.grup({ x: Math.cos(a) * 0.5, y: -0.46, z: Math.sin(a) * 0.5, ry: -a, rx: i % 2 ? 0.28 : -0.28, rz: -0.12 }, () => y.silindir(0, 0, 0, 0.013, 0.013, 0.42, C.krem, 6)); }
+});
+export const metreAgi = tembel((y) => { y.ile(MAL.boya).kutu(0, 0, 0, 1.8, 0.16, 0.06, C.kirmizi, 0.03).kutu(0, 0, 0.02, 1.8, 0.05, 0.06, C.krem, 0.02); });
 
 // ---------------------------------------------------------------- deniz uçağı (burnu -z, kanat açıklığı 3,5; üst kanatlı, şamandıralı)
 const KANAT = (y, acik, veter, x0, y0, z0, kalin, dihedral, serit, renk) => y.ile(MAL.boya).yuzey(26, 34, (u, v) => {
