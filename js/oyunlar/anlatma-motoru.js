@@ -654,7 +654,14 @@ export function anlatmaMotoru(s) {
       cok(g) ? oge('div', 'oy-baslik', `${ad} ${fiil} → ${g.tahminciler.length > 2 ? 'herkes bilecek' : `${adlar(g.tahminciler, api)} bilecek`}`) : '',
       oge('div', 'oy-not', g.rol === 'anlat' && yaziliMi(g, api.adlar) ? 'Bot sesini duyamaz: ipuçlarını yaz, o da yazarak tahmin etsin.' : not), g.rol !== 'tahmin' ? oge('div', 'oy-not', 'Yan yanaysanız ekranını sakla 🙈') : '');
     if (g.turNo === 0) {
-      kap.append(s.nasil ? oge('div', 'oy-not', s.nasil) : '', oge('div', 'oy-uyari', taklit ? '📹 Uzaktaysanız önce görüntülü arayın.'
+      if (taklit) {
+        kap.append(oge('div', 'kart', oge('div', 'oy-baslik', '🤸 Taklit nasıl oynanır?'),
+          oge('div', 'oy-not', `1. Kart yalnız ${g.rol === 'anlat' ? 'senin' : `${ad} adlı oyuncunun`} ekranında açılır.`),
+          oge('div', 'oy-not', '2. O kişi hiç konuşmadan, ses çıkarmadan, yalnız hareketle kartı canlandırır. Kart “Penguen” ise penguen gibi yürür.'),
+          oge('div', 'oy-not', '3. Diğerleri ne olduğunu yüksek sesle tahmin eder.'),
+          oge('div', 'oy-not', `4. Bilen olunca taklit eden ${g.kimBildi ? 'bilenin adına' : '“Doğru”ya'}, zor gelirse “Pas”a basar ve yeni kart gelir.`)));
+      }
+      kap.append(s.nasil ? oge('div', 'oy-not', s.nasil) : '', oge('div', 'oy-uyari', taklit ? '📹 Yan yana değilseniz önce görüntülü arayın; birbirinizi görmeniz gerekir.'
         : '🎙️ Uzaktaysanız yukarıdaki mikrofon düğmesinden konuşmayı açın.'));
     }
     kap.append(g.rol === 'gozcu' ? oge('div', 'oy-bekle', 'Anlatan ve tahminci hazırlanıyor…')

@@ -152,7 +152,7 @@ export function soruFormu(g, api) {
 
 const AYAR = {
   kontrolMs: 20000, siraMs: 45000, oyMs: 8000, bekleyisMs: 2500, kararMs: 1200, sonTahminMs: 30000, sonOyMs: 15000, degisim: 2,
-  sinir: { 3: 12, 4: 10, 5: 9, 6: 8 }, ipucuTuru: { 3: 5, 4: 4, 5: 4, 6: 4 }, el: { 3: 2, 4: 2, 5: 1, 6: 1 }
+  ipucuTuru: { 3: 5, 4: 4, 5: 4, 6: 4 }, el: { 3: 2, 4: 2, 5: 1, 6: 1 }
 };
 
 const kisiSay = (d) => d.aktif.length;
@@ -199,7 +199,7 @@ function siraBitti(d, ctx) {
     // Tur tamam: el bitti mi?
     const arayan = etkinler(d).filter((o) => ariyor(d, o));
     if (!arayan.length) { elSonu(d); return; }
-    if (arayan.length === 1 || d.turNo >= AYAR.sinir[kisiSay(d)]) { sonTahminAc(d, ctx); return; }
+    if (arayan.length === 1) { sonTahminAc(d, ctx); return; }
     d.turNo += 1;
     d.turdaOynayan = dizi(kisiSay(d), false);
     k = siradaki(d, d.baslayan);
@@ -460,7 +460,7 @@ export function masaGorunum(d, o, ctx) {
     siraSende: d.sira === o && d.asama === 'SORU' && !d.oylama,
     // Kendi kartın, sen bulana ya da el bitene kadar hiç gönderilmez.
     kart: d.kart.map((k, i) => (i !== o || acik || d.bulduTur[o] !== null ? k : null)),
-    hazir: d.hazir, turNo: d.turNo, sinir: AYAR.sinir[kisiSay(d)], ipucu: d.ipucu[o],
+    hazir: d.hazir, turNo: d.turNo, ipucu: d.ipucu[o],
     ipucuOlur: d.asama === 'SORU' && !d.ipucu[o] && d.turNo >= AYAR.ipucuTuru[kisiSay(d)], ipucuYakar: kisiSay(d) === 3,
     bekleyenSoru: d.bekleyenSoru, gunluk: d.gunluk, bildi: d.bulduTur.map((t) => t !== null), puan: d.puan,
     // Oy dağılımı kimseye gitmez, yalnız sayısı.
@@ -507,7 +507,7 @@ const oySayisi = (g) => oge('div', 'oy-not', g.oy && g.oy.sayi ? `${g.oy.sayi}/$
 function soruCiz(kap, g, api, yeniden) {
   const ad = api.adlar[g.sira];
   const bende = g.sira === api.ben;
-  kap.append(oge('div', `bk-sira ${bende ? 'sende' : ''}`, bende ? 'Sıra sende!' : `Sıra: ${ad}`, oge('small', '', ` · tur ${g.turNo}/${g.sinir} `), kucukSayacYeri()));
+  kap.append(oge('div', `bk-sira ${bende ? 'sende' : ''}`, bende ? 'Sıra sende!' : `Sıra: ${ad}`, oge('small', '', ` · ${g.turNo}. tur `), kucukSayacYeri()));
   if (g.bildi[api.ben]) kap.append(oge('div', 'oy-not', 'Kendini buldun! 🎉 Oy vermeye devam.'));
   else if (!bende && g.sonraki === api.ben) kap.append(oge('div', 'oy-not bk-hazirlan', 'Hazırlan, sıra sana geliyor'));
   if (bende) {

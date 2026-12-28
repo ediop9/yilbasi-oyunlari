@@ -101,7 +101,7 @@ export class Yapi {
   bitir() { return { v: new Float32Array(this.v), i: new Uint32Array(this.i) }; }
 }
 const yap = (f) => { const y = new Yapi(); f(y); return y.bitir(); };
-const tembel = (f) => { let a = null; return () => (a ??= yap(f)); };
+export const tembel = (f) => { let a = null; return () => (a ??= yap(f)); };
 const malli = (f) => { const l = {}; return (m = 'tas') => (l[m] ??= yap((y) => { y.ile(MAL[m] ?? 0); f(y); })); };
 
 // Renkler: sıcak, temiz, güneşli
@@ -139,6 +139,8 @@ const biyik = (y, r, o = 1) => { for (const s of [-1, 1]) y.ile(MAL.kurk).yuzey(
 const siper = (y, r, mal, f, en = 40, boy = 8) => y.ile(mal).yuzey(en, boy, (u, v) => f((u % 1) * IKI, v), r); // şapka kenarı: f(açı, dışa 0-1)
 const yildiz = (n = 5, R = 1, r = 0.45) => Array.from({ length: n * 2 }, (_, i) => { const a = PI / 2 + (i * PI) / n, k = i % 2 ? r : R; return [Math.cos(a) * k, Math.sin(a) * k]; });
 const yildizKoy = (y, x, yy, z, o, r = C.altin, ry = 0, rx = 0) => y.grup({ x, y: yy, z, o, ry, rx }, () => y.ile(MAL.altin).levha(yildiz(), 0.35, r, 0.15));
+
+export const GOVDE = { govde, sort, kemer, kol, onkol, but, baldir, yuz, biyik, siper, yildizKoy }; // tombala-model.js de kullanır
 
 const SAVASCI = [
   { // Korsan
@@ -185,11 +187,11 @@ const SAVASCI = [
 const PARCA = ['govde', 'bas', 'kol', 'onkol', 'but', 'baldir'];
 const parcalar = SAVASCI.map((s) => Object.fromEntries(PARCA.map((a) => [a, tembel(s[a])])));
 
-const carp = (a, b) => { const o = new Array(12); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[r * 4 + c] = a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + (c === 3 ? a[r * 4 + 3] : 0); return o; };
+export const carp = (a, b) => { const o = new Array(12); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[r * 4 + c] = a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + (c === 3 ? a[r * 4 + 3] : 0); return o; };
 export const donus = (x, y, z, rx = 0, ry = 0, rz = 0, o = 1, sx = 1) => { const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), s = Math.sin(rx), cz = Math.cos(rz), sz = Math.sin(rz); return [(cy * cz + sy * s * sz) * o * sx, (-cy * sz + sy * s * cz) * o, sy * cx * o, x, cx * sz * o * sx, cx * cz * o, -s * o, y, (-sy * cz + cy * s * sz) * o * sx, (sy * sz + cy * s * cz) * o, cy * cx * o, z]; };
 // Duruş: h koşma 0-1, faz adım açısı, an saniye, sevin, at 0-1 savurma, otur, havada. Boy ~1,3.
 export function savasciCiz(S, kilik, renk, d) {
-  const P = parcalar[kilik], o = (d.o ?? 1) * 1.1, h = d.h ?? 0, f = d.faz ?? 0, an = d.an ?? 0, s1 = Math.sin(f), nef = Math.sin(an * 2.6 + (d.kay ?? 0) * 1.7), sev = d.sevin ? 1 : 0, ot = d.otur ? 1 : 0, hav = d.havada ? 1 : 0, s = { renk, par: d.par };
+  const P = typeof kilik === 'number' ? parcalar[kilik] : kilik, o = (d.o ?? 1) * 1.1, h = d.h ?? 0, f = d.faz ?? 0, an = d.an ?? 0, s1 = Math.sin(f), nef = Math.sin(an * 2.6 + (d.kay ?? 0) * 1.7), sev = d.sevin ? 1 : 0, ot = d.otur ? 1 : 0, hav = d.havada ? 1 : 0, s = { renk, par: d.par };
   const sz = Math.sin(an * 7 + (d.kay ?? 0)), zip = Math.abs(Math.cos(f)) * 0.055 * h + sev * Math.max(0, sz) * 0.16, ez = 1 + nef * 0.012 * (1 - h) + (sev ? Math.min(0, sz) * 0.07 : 0) + (h ? Math.abs(Math.cos(f)) * 0.03 * h - 0.015 : 0);
   const kok = carp(donus(d.x, d.y, d.z, d.egX ?? 0, d.aci ?? 0, d.egZ ?? 0, o), donus(0, 0.352 + zip - ot * 0.2, 0, 0.17 * h - hav * 0.12, s1 * 0.12 * h, s1 * 0.05 * h + (1 - h) * Math.sin(an * 1.3 + (d.kay ?? 0)) * 0.025));
   const koy = (ad, m) => S.koyM(P[ad](), m, s);

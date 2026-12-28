@@ -15,7 +15,7 @@ import {
   karakterSecici, kartDegistiBildir, kendiKartAcik, sahneAcilis, sahneBekleyis, sahneCevap, sahneCiz, sahneDagit, sahneHukum, sahneKartVer, sahneKondu, sahneYaziyor
 } from './ben-kimim-sahne.js';
 import { rafCiz, rafKapat, rafSahnesi, tahtaDagit, tahtaKartCek, tahtaSay, tahtaTahmin } from './ben-kimim-tahta.js';
-const AYAR = { ipucuSirasi: 5, degistirme: 2, hedef: 2, hizliMs: 60000, bekleyisMs: 2800, sonHakMs: 3500, sinir: 15 };
+const AYAR = { ipucuSirasi: 5, degistirme: 2, hedef: 2, hizliMs: 60000, bekleyisMs: 2800, sonHakMs: 3500 }; // tur sınırı yok: el, biri bulunca ya da iki oyuncu da "Eli geç" deyince biter
 
 // ---------------------------------------------------------------- Hızlı Anlat
 
@@ -118,8 +118,7 @@ const baslayandan = (d) => {
 
 function siraGec(d) {
   d.sira = sonrakiKoltuk(d, d.sira);
-  if (etkinler(d).every((o) => d.turSayisi[o] >= AYAR.sinir)) sonHakAc(d, 'sinir', baslayandan(d));
-  else olayEkle(d, 'sira', { o: d.sira });
+  olayEkle(d, 'sira', { o: d.sira });
 }
 
 // Bekleyiş bitti ve karar belli: sonuç bütün telefonlarda birlikte açılır.
@@ -281,7 +280,7 @@ function duelloGorunum(d, o, ctx) {
     sira: d.sira, siraSende: d.sira === o && (d.asama === 'SORU' || d.asama === 'SON_TAHMIN'),
     // Oyuncunun kendi kartı, o bulana ya da el bitene kadar hiç gönderilmez.
     kart: d.kart.map((k, i) => (i !== o || acik || d.bildi[o] ? k : null)),
-    degistirme: d.degistirme[o], hazir: d.hazir, turNo: Math.min(d.turSayisi[d.sira] + 1, AYAR.sinir), sinir: AYAR.sinir,
+    degistirme: d.degistirme[o], hazir: d.hazir, turNo: d.turSayisi[d.sira] + 1,
     ipucu: d.ipucu[o], ipucuOlur: d.asama === 'SORU' && !d.ipucu[o] && d.turSayisi[o] >= AYAR.ipucuSirasi,
     bekleyenSoru: d.bekleyenSoru, gunluk: d.gunluk, bildi: d.bildi, sonSebep: d.sonSebep, eliGec: d.eliGec,
     geriOlur: d.asama === 'SORU' && !!d.geri && d.geri.o === o && !d.bekleyenSoru,
@@ -312,7 +311,7 @@ const raftanTahmin = (api, ek) => tahtaTahmin(api, secim, (metin) => ({ tip: 'ta
 function soruCiz(kap, g, api, yeniden) {
   const ad = api.adlar[g.sira];
   const bende = g.sira === api.ben;
-  kap.append(oge('div', `bk-sira ${bende ? 'sende' : ''}`, bende ? 'Sıra sende!' : `Sıra: ${ad}`, oge('small', '', ` · ${g.turNo}/${g.sinir}`)));
+  kap.append(oge('div', `bk-sira ${bende ? 'sende' : ''}`, bende ? 'Sıra sende!' : `Sıra: ${ad}`, oge('small', '', ` · ${g.turNo}. tur`)));
   if (bende) {
     if (g.ipucu) kap.append(kendiSoru(g));
     if (tahminAcik && g.tahta) {
@@ -361,7 +360,7 @@ function sonHakCiz(kap, g, api) {
   kap.classList.add('bk-sonhak');
   if (g.sira === api.ben) {
     kap.append(oge('div', 'oy-baslik oy-iri', 'Son hakkın!'), kendiSoru(g),
-      oge('div', 'oy-not', g.sonSebep === 'karsilik' ? 'Kendini bulan oldu. Sen de bilirsen puan alırsın.' : 'Sorular bitti, tek tahmin hakkın var.'),
+      oge('div', 'oy-not', 'Kendini bulan oldu. Sen de bilirsen puan alırsın.'),
       (g.tahta ? raftanTahmin : tahminFormu)(api, hamleDugme(api, 'Bilemedim', '', { tip: 'tahminYok' })));
   } else {
     kap.append(oge('div', 'oy-bekle', g.bildi[api.ben] ? `Bildin! Şşş, ${ad} hâlâ tahmin ediyor` : `${ad} son hakkını kullanıyor`));
@@ -489,7 +488,7 @@ export default {
   ad: 'Ben Kimim?',
   emoji: '🎭',
   ozet: 'Alnındaki kartı evet-hayır sorularıyla bul ya da hızla anlat.',
-  nasil: 'Diğerlerinin kim olduğunu görürsün, kendininkini göremezsin. Sıran gelince evet-hayır sorusu sor, diğerleri cevaplasın; kim olduğunu bulunca “Ben buyum!” de. Yanlış tahmin sıranı yakar, zorlanırsan ipucu al. Uzaktaysanız soruları yazabilir ya da sesli arayabilirsiniz. Tahtalı türde herkesin önünde seçtiğin moddan 28 tahtalık bir raf durur: aldığın cevaba uymayanların tahtasına dokunup indir, sona kalan sensin. Diğerleri yalnız kaç tahtan kaldığını görür.',
+  nasil: 'Diğerlerinin kim olduğunu görürsün, kendininkini göremezsin. Sıran gelince evet-hayır sorusu sor, diğerleri cevaplasın; kim olduğunu bulunca “Ben buyum!” de. Yanlış tahmin sıranı yakar, zorlanırsan ipucu al. Uzaktaysanız soruları yazabilir ya da sesli arayabilirsiniz. Tahtalı türde herkesin önünde seçtiğin moddan 28 tahtalık bir raf durur: aldığın cevaba uymayanların tahtasına dokunup indir, sona kalan sensin. Diğerleri yalnız kaç tahtan kaldığını görür. Hızlı Anlat’ta biri kartı anlatır, diğerleri süre dolmadan bilir; “Taklit” seçilirse anlatan hiç konuşmaz, kartı yalnız hareketleriyle canlandırır.',
   uzaktan: 'tam',
   enAz: 2,
   enCok: 6,
@@ -498,9 +497,9 @@ export default {
     { id: 'tur', ad: 'Tür', secenekler: [{ deger: 'duello', ad: 'Soru Sor' }, { deger: 'tahta', ad: 'Tahtalı' }, { deger: 'hizli', ad: 'Hızlı Anlat 📞' }], varsayilan: 'duello' },
     { id: 'mod', ad: 'Mod', secenekler: MODLAR.map(([deger, ad]) => ({ deger, ad })), varsayilan: 'hayvanlar' },
     { id: 'unlu', ad: 'Hangi ünlüler?', secenekler: [{ deger: 'karisik', ad: '🎲 Karışık' }, { deger: 'yerli', ad: '🇹🇷 Yerli' }, { deger: 'yabanci', ad: '🌍 Yabancı' }], varsayilan: 'karisik', goster: (a) => a.mod === 'unluler' },
-    { id: 'seviye', ad: 'Seviye (Soru Sor)', secenekler: [{ deger: 'kolay', ad: 'Kolay' }, { deger: 'normal', ad: 'Normal' }, { deger: 'zor', ad: 'Zor' }], varsayilan: 'normal' },
-    { id: 'hedef', ad: 'El (Soru Sor)', secenekler: [{ deger: 0, ad: 'Önerilen' }, ...[1, 2, 3].map((n) => ({ deger: n, ad: `${n} el` }))], varsayilan: 0 },
-    { id: 'anlatim', ad: 'Anlatım (Hızlı Anlat)', secenekler: [{ deger: 'anlat', ad: 'Anlat' }, { deger: 'taklit', ad: 'Taklit 📹' }, { deger: 'ikisi', ad: 'İkisi' }], varsayilan: 'anlat' }
+    { id: 'seviye', ad: 'Seviye', goster: (a) => a.tur !== 'hizli', secenekler: [{ deger: 'kolay', ad: 'Kolay' }, { deger: 'normal', ad: 'Normal' }, { deger: 'zor', ad: 'Zor' }], varsayilan: 'normal' },
+    { id: 'hedef', ad: 'Kaç el?', goster: (a) => a.tur !== 'hizli', secenekler: [{ deger: 0, ad: 'Önerilen' }, ...[1, 2, 3].map((n) => ({ deger: n, ad: `${n} el` }))], varsayilan: 0 },
+    { id: 'anlatim', ad: 'Kart nasıl anlatılsın? Taklit: konuşmadan, yalnız hareketle. Yan yana ya da görüntülü aramada oynanır.', goster: (a) => a.tur === 'hizli', secenekler: [{ deger: 'anlat', ad: '🗣️ Konuşarak' }, { deger: 'taklit', ad: '🤸 Taklit' }, { deger: 'ikisi', ad: 'İkisi' }], varsayilan: 'anlat' }
   ],
   yeniMac(ayarlar, ctx) {
     const m = modBul(ctx, ayarlar.mod);
@@ -508,7 +507,7 @@ export default {
     const unlu = m.id === 'unluler' ? ayarlar.unlu : 'karisik';
     if (ayarlar.tur === 'hizli') {
       return hizli.yeni({
-        tur: 'hizli', unlu, mod: m.id, modAdi: `${m.emoji} ${m.ad}`, anlatim: ayarlar.anlatim, sureMs: AYAR.hizliMs,
+        tur: 'hizli', unlu, mod: m.id, modAdi: `${m.emoji} ${m.ad}`, anlatim: ctx.adlar.some((a) => a.endsWith('🤖')) ? 'anlat' : ayarlar.anlatim, sureMs: AYAR.hizliMs,
         cizelge: hizliCizelge(n, ctx.baslayan % n), kip: n === 2 ? 'ortak' : 'bireysel', kimBildi: n > 2
       }, ctx);
     }
