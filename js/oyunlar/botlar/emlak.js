@@ -1,10 +1,9 @@
 // Han Hamam botu: yalnız kendi görünümüne bakar. Para yastığı bırakır, takım kovalar, takası tartar.
-import { V, kiraHesapla, kendiliginden, kurulabilir, satilabilir, aktifler, takasGecerli } from '../emlak.js';
+import { V, kiraHesapla, kendiliginden, kurulabilir, satilabilir, aktifler, takasGecerli, evBedeli, enAzTeklif, muhurlu, isikli } from '../emlak.js';
 import { TASLAR } from '../emlak-tas.js';
 
 const A = V.ayar;
 const esler = (no) => V.kareler.filter((k) => k.takim && k.takim === V.kareler[no].takim && k.no !== no).map((k) => k.no);
-const evFiyati = (no) => V.takimlar.find((t) => t.id === V.kareler[no].takim)?.evFiyat ?? 0;
 
 // Bir yerin "kim" için değeri: takımı tamamlıyorsa iki kattan fazla eder.
 function deger(kareler, no, kim) {
@@ -40,6 +39,29 @@ function teklifBul(g, ben, b) {
   return null;
 }
 
+// Elindeki kozlardan şimdi işe yarayan varsa onu oynar.
+function kozBul(g, ben, b, yastik) {
+  const p = g.oyuncular[ben], koz = p.koz ?? [], n = V.kareler.length;
+  if (g.kozOynandi || p.mahsur || !koz.length || b.rastgele() < 0.35) return null;
+  const alinir = (no) => g.kareler[no].sahip === null && V.kareler[no].fiyat && p.para - V.kareler[no].fiyat >= yastik * 0.5;
+  const istek = (no) => (alinir(no) ? deger(g.kareler, no, ben) / V.kareler[no].fiyat : 0), sirali = V.kareler.map((k) => k.no).filter((no) => no !== p.poz).sort((x, y) => istek(y) - istek(x));
+  if (koz.includes('taksi') && istek(sirali[0]) > 2) return { eylem: 'KOZ', koz: 'taksi', kare: sirali[0] };
+  if (koz.includes('ugur')) {
+    const l = Array.from({ length: 11 }, (_, i) => i + 2).map((s) => [s, istek((p.poz + s) % n)]).sort((x, y) => y[1] - x[1])[0];
+    if (l[1] > 1.1) return { eylem: 'KOZ', koz: 'ugur', sayi: l[0] };
+  }
+  const enIyi = (f) => V.kareler.map((k) => k.no).filter(f).sort((x, y) => kiraHesapla(g, y) - kiraHesapla(g, x))[0];
+  if (koz.includes('zabita')) {
+    const no = enIyi((q) => { const u = (q - p.poz + n) % n; return g.kareler[q].sahip !== null && g.kareler[q].sahip !== ben && !muhurlu(g, q) && u > 1 && u < 13; });
+    if (no !== undefined && kiraHesapla(g, no) > 80) return { eylem: 'KOZ', koz: 'zabita', kare: no };
+  }
+  if (koz.includes('vitrin')) {
+    const no = enIyi((q) => g.kareler[q].sahip === ben && !isikli(g, q) && !muhurlu(g, q));
+    if (no !== undefined && kiraHesapla(g, no) > 60) return { eylem: 'KOZ', koz: 'vitrin', kare: no };
+  }
+  return null;
+}
+
 export default function bot(g, b) {
   if (g.bitti) return null;
   const { ben } = b, p = g.oyuncular[ben], q = g.bekleyen, d = (h, ms = 900) => ({ h, ms: ms + Math.floor(b.rastgele() * 700) });
@@ -54,6 +76,10 @@ export default function bot(g, b) {
   const korku = Math.max(0, ...V.kareler.filter((k) => { const u = (k.no - p.poz + V.kareler.length) % V.kareler.length; return u > 1 && u < 13 && g.kareler[k.no].sahip !== null && g.kareler[k.no].sahip !== ben; }).map((k) => kiraHesapla(g, k.no)));
   const yastik = Math.min(260, 50 + korku * 0.6);
   switch (g.asama) {
+    case 'ihale': {
+      const en = Math.min(p.para - yastik * 0.6, deger(g.kareler, q.kare, ben) * (0.7 + ((q.kare * 7 + ben * 5) % 5) * 0.08)), az = enAzTeklif(q);
+      return az <= en ? d({ eylem: 'ARTIR', tutar: Math.min(Math.floor(p.para / 10) * 10, az + (b.rastgele() < 0.3 && az + 20 <= en ? 20 : 0)) }, 1500) : d({ eylem: 'CEKIL' }, 1100);
+    }
     case 'takas': return d({ eylem: takasUygun(g, ben) ? 'TAKAS_KABUL' : 'TAKAS_RED' }, 2600);
     case 'zar': {
       if (p.mahsur) {
@@ -61,8 +87,8 @@ export default function bot(g, b) {
         if (p.kure) return d({ eylem: 'FIRTINA_KUREK' });
         if (p.para > A.firtinaUcreti + 250) return d({ eylem: 'FIRTINA_ODE' });
       }
-      const t = teklifBul(g, ben, b);
-      return t ? d(t, 1900) : d({ eylem: 'ZAR_AT' }, 800);
+      const t = teklifBul(g, ben, b), kz = t ? null : kozBul(g, ben, b, yastik);
+      return t ? d(t, 1900) : kz ? d(kz, 1700) : d({ eylem: 'ZAR_AT' }, 800);
     }
     case 'kart': return d({ eylem: 'KART_TAMAM' }, 2200);
     case 'satinal': {
@@ -72,8 +98,8 @@ export default function bot(g, b) {
     case 'kira': return d({ eylem: q.tamIflas && !q.yariIflas || q.tutar >= (erken ? 130 : 70) || p.para < q.tutar ? 'NAZAR' : 'KIRA_ODE' }, 1200);
     case 'devral': return d({ eylem: p.para - q.bedel >= yastik ? 'DEVRAL' : 'GEC' }, 1500);
     case 'insa': {
-      const aday = V.kareler.filter((k) => kurulabilir(g, ben, k.no) && p.para - evFiyati(k.no) >= yastik)
-        .map((k) => ({ no: k.no, kar: (k.kira[2 + g.kareler[k.no].seviye] - k.kira[1 + g.kareler[k.no].seviye]) / evFiyati(k.no) })).sort((x, y) => y.kar - x.kar)[0];
+      const aday = V.kareler.filter((k) => kurulabilir(g, ben, k.no) && p.para - evBedeli(g, k.no) >= yastik)
+        .map((k) => ({ no: k.no, kar: (k.kira[2 + g.kareler[k.no].seviye] - k.kira[1 + g.kareler[k.no].seviye]) / evBedeli(g, k.no) })).sort((x, y) => y.kar - x.kar)[0];
       return d(aday ? { eylem: 'EV_KUR', kare: aday.no } : { eylem: 'TUR_BITIR' }, 1000);
     }
     case 'borc': return d(kendiliginden(g), 1000);

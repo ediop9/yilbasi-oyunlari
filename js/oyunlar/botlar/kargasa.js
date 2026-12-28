@@ -52,5 +52,7 @@ export default function bot(g, b) {
       if (h && (r() < 0.75 || g.esyalarim.length >= 3)) return { h: { tip: 'esya', i, ...h }, ms: bekle + 300 };
     }
   }
-  return { h: { tip: 'zar' }, ms: bekle };
+  // Yakındaki kupayı ya da Hayalet'i kaçırmamak için, bazen de altın için tek zar atar.
+  const u = mesafe(k.yer), hy = g.hayalet ? uzaklik(k.yer, g.hayalet.yer, g.bariyer) : 99, tek = !g.sabitZar && !g.cift && ((zengin && u <= 3) || (!zengin && (hy <= 3 || r() < 0.22)));
+  return { h: tek ? { tip: 'zar', tek: true } : { tip: 'zar' }, ms: bekle };
 }
