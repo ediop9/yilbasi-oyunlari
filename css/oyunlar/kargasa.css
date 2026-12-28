@@ -121,3 +121,15 @@
 .ka-at { position: absolute; right: 18px; bottom: calc(34px + env(safe-area-inset-bottom)); width: 96px; height: 96px; border: 5px solid #fff; border-radius: 50%; background: #cf3d36; box-shadow: 0 5px 0 #97251f, 0 8px 16px rgb(20 50 70 / .4); color: #fff; font: inherit; font-size: 1.3rem; font-weight: 900; touch-action: none; cursor: pointer; }
 .ka-at:active { transform: translateY(4px); box-shadow: 0 1px 0 #97251f; }
 @media (prefers-reduced-motion: reduce) { .ka-afis { animation: none; } }
+
+/* Tek ya da iki zar, kişisel görev, Hayalet Kaptan */
+.ka-zarlar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 9px; }
+.ka-zarlar .dugme { min-height: 60px; }
+.ka-panel .ka-tek { border-color: #e0a92e; background: #fff8e2; box-shadow: 0 4px 0 #d9b35a; font-size: 1.02rem; line-height: 1.15; }
+.ka-panel .ka-tek small b { color: #8a5a00; }
+.ka-gorev { display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 10px; border-radius: 12px; background: #f1e7d0; font-size: .84rem; }
+.ka-gorev > span:first-child { min-width: 0; } .ka-gorev > span:first-child b { color: var(--ka-turkuaz); }
+.ka-gorev-cubuk { flex: 1; min-width: 24px; height: 8px; overflow: hidden; border-radius: 4px; background: #d9caa6; } .ka-gorev-cubuk i { display: block; height: 100%; border-radius: 4px; background: var(--ka-turkuaz); }
+.ka-gorev-odul { display: inline-flex; align-items: center; gap: 3px; font-weight: 800; color: #8a5a00; } .ka-gorev-odul .ka-sim { width: 20px; height: 20px; }
+.ka-ad.ka-hayalet { max-width: none; border-color: #37d6ac; background: #0d3b36; color: #c9fff0; }
+.ka-gez-ipucu { display: block; margin-top: 2px; color: var(--ka-soluk); font-size: .78rem; }
