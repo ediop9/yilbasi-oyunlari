@@ -5,7 +5,7 @@ import { MINILER, miniBul, botSkoru } from './kargasa-mini.js';
 export const CAN = 30, KUPA_FIYAT = 25, ESYA_SINIRI = 4, BAHIS = 10;
 export const KILIKLAR = ['Korsan', 'Astronot', 'Boksör', 'Ninja', 'Kaşif', 'Sihirbaz', 'Kovboy', 'Robot'];
 // Her karakterin tek, sürekli çalışan yeteneği (yalnız ada oyununda)
-export const YETENEK = [['Topçu', 'Saldırıların 3 fazla hasar verir'], ['Koruyucu Giysi', 'Aldığın her hasar 2 azalır'], ['Sağ Kroşe', 'Aynı kareye geldiğine 10 hasar verirsin'], ['Tüy Gibi', 'Deniz kestaneleri ve kapanlar seni etkilemez'],
+export const YETENEK = [['Topçu', 'Saldırıların 3 fazla hasar verir'], ['Koruyucu Giysi', 'Aldığın her hasar 2 azalır'], ['Sağ Kroşe', 'Aynı kareye geldiğine 10 hasar verirsin'], ['Tüy Gibi', 'Kazıklı çukurlar ve kapanlar seni etkilemez'],
   ['Hazine Burnu', 'Altın karelerinden 2 fazla altın alırsın'], ['Şapkadan Eşya', 'Oyuna eşyayla başlar, her 5 turda bir eşya alırsın'], ['Gösteri', 'Mini oyun birinciliğinde 6 altın daha alırsın'], ['Kendini Onar', 'Her tur başında 3 can yenilersin']];
 export const RENKLER = ['#ef4a53', '#2f8cf0', '#ffc22e', '#2fbf71', '#9b5cf0', '#ff8a2b'];
 
@@ -21,13 +21,16 @@ const bol = (l, adet) => { // eğriyi eşit parçalara böler, uçlar dahil
   return Array.from({ length: adet + 1 }, (_, k) => { const h = (k / adet) * u.at(-1); let i = 1; while (i < u.length - 1 && u[i] < h) i++; const t = (h - u[i - 1]) / (u[i] - u[i - 1] || 1); return [0, 1].map((m) => l[i - 1][m] + (l[i][m] - l[i - 1][m]) * t); });
 };
 const boyu = (l) => l.reduce((a, p, i) => a + (i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
-const KIYI = egri([[0, 11.1], [3, 10.5], [5.3, 8.7], [4.7, 6.3], [6.5, 4.5], [7.6, 1.9], [6.1, -0.5], [7.2, -3], [6.7, -5.8], [4.5, -7.4], [4, -9.8], [1.2, -11.2], [-1.6, -10.3], [-3.4, -8.5], [-5.9, -7.7], [-7.1, -5], [-5.7, -2.6], [-7.2, -0.2], [-7.4, 2.6], [-5.3, 4.6], [-6.1, 7.2], [-4.2, 9.3], [-2.2, 10.8]], true);
-export const CEVRE = Math.round(boyu(KIYI) / 1.68), TEPE = CEVRE;
+// Noktalar küçük taslakta yazılıdır; ada bu oranlarla uzar. ARALIK iki kare arasıdır.
+export const BUYUT = [1.25, 1.95];
+const buyut = ([x, z]) => [x * BUYUT[0], z * BUYUT[1]], ARALIK = 2.3;
+const KIYI = egri([[0, 11.1], [3, 10.5], [5.3, 8.7], [4.7, 6.3], [6.5, 4.5], [7.6, 1.9], [6.1, -0.5], [7.2, -3], [6.7, -5.8], [4.5, -7.4], [4, -9.8], [1.2, -11.2], [-1.6, -10.3], [-3.4, -8.5], [-5.9, -7.7], [-7.1, -5], [-5.7, -2.6], [-7.2, -0.2], [-7.4, 2.6], [-5.3, 4.6], [-6.1, 7.2], [-4.2, 9.3], [-2.2, 10.8]].map(buyut), true);
+export const CEVRE = Math.round(boyu(KIYI) / ARALIK), TEPE = CEVRE;
 export const YER = [...bol(KIYI, CEVRE).slice(0, CEVRE), [0, 0]], SONRA = Array.from({ length: CEVRE }, (_, i) => [(i + 1) % CEVRE]);
 SONRA.push([]);
 const enYakin = (x, z, sinir = YER.length) => { let e = 0; for (let i = 1; i < sinir; i++) if (Math.hypot(YER[i][0] - x, YER[i][1] - z) < Math.hypot(YER[e][0] - x, YER[e][1] - z)) e = i; return e; };
 export const ARAYOL = []; // { bas, ilk, ad }: ayrımın karesi, ara yolun ilk karesi, adı
-for (const [ad, ...l] of [
+for (const [ad, ...taslak] of [
   ['Tepe yolu', [4.7, 6.3], [2.9, 5], [2.9, 2.9], [1.1, 1.8], [0, 0]],
   ['Çimenlik', [0, 0], [-1.8, 1.4], [-1.9, 3.4], [-3.6, 4], [-5.3, 4.6]],
   ['Orman yolu', [0, 0], [0.1, -2.2], [-1.6, -3.6], [-1.1, -5.6], [-2, -7.2], [-3.4, -8.5]],
@@ -36,12 +39,12 @@ for (const [ad, ...l] of [
   ['İskele yolu', [-5.3, 4.6], [-3.8, 6], [-1.8, 6.4], [-0.6, 8.3], [0, 11.1]],
   ['Kumul yolu', [3, 10.5], [2.1, 8.7], [1.5, 6.8], [2.9, 5]],
 ]) {
-  const a = enYakin(...l[0]), b = enYakin(...l.at(-1)), c = egri([YER[a], ...l.slice(1, -1), YER[b]], false), adet = Math.max(2, Math.round(boyu(c) / 1.65)), ilk = YER.length;
+  const l = taslak.map(buyut), a = enYakin(...l[0]), b = enYakin(...l.at(-1)), c = egri([YER[a], ...l.slice(1, -1), YER[b]], false), adet = Math.max(2, Math.round(boyu(c) / ARALIK)), ilk = YER.length;
   bol(c, adet).slice(1, -1).forEach((p, i) => { YER.push(p); SONRA.push([i === adet - 2 ? b : ilk + i + 1]); });
   SONRA[a].push(ilk); ARAYOL.push({ bas: a, ilk, ad });
 }
 export const KARE_SAYISI = YER.length;
-const bosYer = (x, z, sinir) => { const l = YER.map((_, i) => i).filter((i) => i && i < sinir && SONRA[i].length === 1); return l.sort((a, b) => Math.hypot(YER[a][0] - x, YER[a][1] - z) - Math.hypot(YER[b][0] - x, YER[b][1] - z))[0]; };
+const bosYer = (tx, tz, sinir) => { const [x, z] = buyut([tx, tz]), l = YER.map((_, i) => i).filter((i) => i && i < sinir && SONRA[i].length === 1); return l.sort((a, b) => Math.hypot(YER[a][0] - x, YER[a][1] - z) - Math.hypot(YER[b][0] - x, YER[b][1] - z))[0]; };
 export const KAPILAR = [bosYer(7.6, 1.9, CEVRE), bosYer(-7.1, -5, CEVRE)], DUKKANLAR = [bosYer(6.7, -5.8, CEVRE), bosYer(-6.1, 7.2, CEVRE)]; // geçitler birbirine açılır; dükkândan geçen alışveriş edebilir
 export const DUZENEKLER = [bosYer(5.3, 8.7, CEVRE), bosYer(4.2, -9.4, CEVRE), bosYer(-7.4, 1.6, CEVRE), bosYer(-1.6, -3.6, 999)]; // basan haritadaki bir düzeneği çalıştırır
 // Bariyeri inik ara yola girilmez.
@@ -53,13 +56,13 @@ export const uzaklik = (a, b, bariyer) => { // ileri doğru en kısa adım sayı
 };
 
 export const KARELER = {
-  basla: 'İskele', altin: 'Altın: +3', diken: 'Deniz kestanesi: 6 hasar', esya: 'Hazine sandığı: bir eşya', sifa: 'Meyve tezgâhı: +8 can', sans: 'Şişedeki mesaj: şansına ne çıkarsa', kapi: 'Girdap: ötekine taşır', dukkan: 'Dükkân: geçerken uğranır', bahis: 'Düello: sıradaki mini oyuna 10 altın bahis', duzenek: 'Düzenek: haritadaki bir tuzağı çalıştırırsın',
+  basla: 'İskele', altin: 'Altın: +3', diken: 'Kazıklı çukur: 6 hasar', esya: 'Hazine sandığı: bir eşya', sifa: 'Meyve tezgâhı: +8 can', sans: 'Şişedeki mesaj: şansına ne çıkarsa', kapi: 'Girdap: ötekine taşır', dukkan: 'Dükkân: geçerken uğranır', bahis: 'Düello: sıradaki mini oyuna 10 altın bahis', duzenek: 'Düzenek: haritadaki bir tuzağı çalıştırırsın',
 };
 // hedef: 'kisi' (menzil verilmişse ileri ya da geri o kadar kare), 'yok'
 export const MEKANIZMA = {
   top: { ad: 'Kıyı topunu ateşle', anlat: 'Seçtiğin kişiye ve yanındaki karelerdekilere 8 hasar' },
   bariyer: { ad: 'Yolu kapat', anlat: 'Seçtiğin ara yol 2 tur boyunca kapanır' },
-  yengec: { ad: 'Yengeçleri sal', anlat: 'Rakiplerinin önüne senin adına 3 kapan kurulur' },
+  yengec: { ad: 'Kapanları kur', anlat: 'Rakiplerinin önüne senin adına 3 kapan kurulur' },
 };
 export const ESYALAR = {
   balta: { ad: 'Hindistan Cevizi', anlat: '8 kare yakınındaki birinin kafasına atarsın: 10 hasar', hedef: 'kisi', menzil: 8, pay: 5, fiyat: 6 },
@@ -68,7 +71,7 @@ export const ESYALAR = {
   ejder: { ad: 'Gemi Topu', anlat: 'Nerede olursa olsun birine gülle atar: 14 hasar', hedef: 'kisi', pay: 2, fiyat: 11 },
   kalkan: { ad: 'Can Simidi', anlat: 'Gelen ilk saldırıyı boşa çıkarır', hedef: 'yok', pay: 3, fiyat: 6 },
   cift: { ad: 'Üçüncü Zar', anlat: 'Bu tur üç zar atarsın', hedef: 'yok', pay: 4, fiyat: 5 },
-  tuzak: { ad: 'Yengeç Kapanı', anlat: '8 kare yakınında istediğin kareye kur: basan 10 hasar alır, 5 altını sana gelir', hedef: 'kare', menzil: 8, pay: 4, fiyat: 4 },
+  tuzak: { ad: 'Çelik Kapan', anlat: '8 kare yakınında istediğin kareye kur: basan 10 hasar alır, 5 altını sana gelir', hedef: 'kare', menzil: 8, pay: 4, fiyat: 4 },
   iksir: { ad: 'Meyve Kokteyli', anlat: '15 can verir, arıları kovar', hedef: 'yok', pay: 3, fiyat: 5 },
   degis: { ad: 'Sihirli Ayna', anlat: 'Seçtiğin kişiyle yer değiştirirsin', hedef: 'kisi', pay: 2, fiyat: 9 },
   yildirim: { ad: 'Fırtına Bulutu', anlat: 'Senden başka herkese 6 hasar', hedef: 'yok', pay: 2, fiyat: 10 },
@@ -77,13 +80,20 @@ export const ESYALAR = {
   pusula: { ad: 'Kaptan Pusulası', anlat: 'Kaç adım gideceğini sen seçersin (1-12)', hedef: 'sayi', pay: 2, fiyat: 10 },
   hirsiz: { ad: 'Yaramaz Papağan', anlat: 'Birinden rastgele bir eşya kapar, gagasıyla 4 hasar verir', hedef: 'kisi', pay: 3, fiyat: 7 },
 };
+// Herkesin önünde duran kişisel görev; bitince ödülü alınır, yenisi gelir.
+export const GOREV_ODUL = 8;
+export const GOREVLER = {
+  altin: { ad: 'Altın karesine bas', n: 3 }, sandik: { ad: 'Hazine sandığı aç', n: 2 }, dukkan: { ad: 'Dükkândan eşya al', n: 1 }, vur: { ad: 'Rakiplerine hasar ver', n: 14 },
+  mini: { ad: 'Mini oyunda birinci ol', n: 1 }, arayol: { ad: 'Ara yola sap', n: 2 }, esya: { ad: 'Eşya kullan', n: 2 }, hayalet: { ad: "Hayalet'in sandığını kap", n: 1 },
+};
+export const TEK_ZAR_ALTIN = 3, HAYALET_CALAR = 4;   // tek zar atan az ilerler ama altın alır
 export const ODUL = { 2: [10, 4], 3: [10, 6, 3], 4: [10, 7, 4, 2], 5: [10, 8, 5, 3, 1], 6: [10, 8, 6, 4, 2, 1] };
 export const DEV_ARALIK = 5, FINAL = 3;             // her 5. turda Dev Ahtapot; son 3 turda altın iki katı
 
 // Olayların ekranda süreceği zaman. Kurucu sıradaki adıma, çizim de kuyruğun sonuna bununla varır.
-export const ADIM_MS = 290;
-const SURE = { mekanizma: 2300, bariyerAc: 900, alis: 1100, bahis: 1900, yenile: 700, tur: 2200, zar: 1600, kupa: 2900, kupaYeni: 1700, kare: 950, hasar: 1000, bayil: 1700, omuz: 900, kapi: 1300, esyaAl: 1100, sans: 1700, ada: 2600, esya: 1700, oduller: 1200 };
-export const olaySuresi = (o) => (o.ad === 'yuru' ? o.yol.length * ADIM_MS + 200 : SURE[o.ad] ?? 700);
+export const ADIM_MS = 330;
+const SURE = { mekanizma: 2300, bariyerAc: 900, alis: 1100, bahis: 1900, yenile: 700, tur: 2200, zar: 1600, kupa: 2900, kupaYeni: 1700, kare: 950, hasar: 1000, bayil: 1700, omuz: 900, kapi: 1300, esyaAl: 1100, sans: 1700, ada: 2600, esya: 1700, oduller: 1200, gorev: 1500, hayaletYendi: 2100 };
+export const olaySuresi = (o) => (o.ad === 'yuru' ? o.yol.length * ADIM_MS + 200 : o.ad === 'hayalet' ? o.yol.length * 210 + 1000 : SURE[o.ad] ?? 700);
 
 const sec = (l, ctx) => l[Math.floor(ctx.rastgele() * l.length)];
 const kalanlar = (d) => d.kisiler.flatMap((k, p) => (k.cikti ? [] : [p]));
@@ -99,6 +109,34 @@ function bekle(d, sonra, ctx, ek = 350) {
   return d;
 }
 function gec(d, asama) { d.asama = asama; d.birikenMs = 0; d.no++; return d; }
+
+const yeniGorev = (ctx, eski) => ({ id: sec(Object.keys(GOREVLER).filter((x) => x !== eski), ctx), say: 0 });
+function gorevIlerle(d, p, id, ctx, m = 1) {
+  const k = d.kisiler[p], g = k.gorev;
+  if (!g || g.id !== id || k.cikti || d.mod !== 'tahta') return;
+  g.say += m;
+  if (g.say < GOREVLER[id].n) return;
+  k.altin += GOREV_ODUL;
+  olay(d, 'gorev', { p, id, odul: GOREV_ODUL });
+  k.gorev = yeniGorev(ctx, id);
+}
+// Hayalet Kaptan her tur birkaç kare yürür, yolundakilerin altınını sandığına atar. Üstüne gelen sandığı kapar.
+function hayaletYuru(d, ctx) {
+  const h = d.hayalet;
+  if (!h) return;
+  const yol = [], calinan = [];
+  for (let a = 3 + Math.floor(ctx.rastgele() * 5); a > 0; a--) { h.yer = sec(acikYollar(h.yer, d.bariyer), ctx); yol.push(h.yer); }
+  for (const p of kalanlar(d)) { const k = d.kisiler[p], m = Math.min(HAYALET_CALAR, k.altin); if (k.yer && m && yol.includes(k.yer)) { k.altin -= m; h.sandik += m; calinan.push([p, m]); } }
+  h.sandik += 1;
+  olay(d, 'hayalet', { yol, calinan, sandik: h.sandik });
+}
+function hayaletYakala(d, p, ctx) {
+  const h = d.hayalet, k = d.kisiler[p], miktar = h.sandik, l = SONRA.flatMap((_, i) => (i && !KAPILAR.includes(i) && kalanlar(d).every((q) => uzaklik(d.kisiler[q].yer, i) >= 7) ? [i] : []));
+  k.altin += miktar;
+  h.sandik = 4; h.yer = sec(l.length ? l : [TEPE], ctx);
+  olay(d, 'hayaletYendi', { p, miktar, yer: h.yer });
+  gorevIlerle(d, p, 'hayalet', ctx);
+}
 
 function esyaVer(d, p, ctx, neden) {
   const k = d.kisiler[p];
@@ -144,6 +182,7 @@ function turBasla(d, ctx) {
   }
   const acilan = d.bariyer.filter((b) => b.bitis <= d.tur);
   if (acilan.length) { d.bariyer = d.bariyer.filter((b) => b.bitis > d.tur); olay(d, 'bariyerAc', { yerler: acilan.map((b) => b.yer) }); }
+  if (d.tur > 1) hayaletYuru(d, ctx);
   if (d.tur > 1 && d.tur % 3 === 0) adaOlayi(d, ctx);
   d.siraNo = -1;
   return bekle(d, 'siradaki', ctx, 0);
@@ -164,6 +203,10 @@ function siradaki(d, ctx) {
   do d.siraNo++; while (d.siraNo < d.sira.length && d.kisiler[d.sira[d.siraNo]].cikti);
   if (d.siraNo >= d.sira.length) return miniHazirla(d, ctx);
   d.kim = d.sira[d.siraNo]; d.kalan = 0; d.cift = false; d.sabitZar = 0; d.dukkan = null; d.ugradi = false; d.esyaKullandi = false; d.secim = null;
+  // Verilen hasar her sıranın başında göreve sayılır.
+  const k = d.kisiler[d.kim], n = k.hasar - (k.hasarSay ?? k.hasar);
+  k.hasarSay = k.hasar;
+  if (n > 0 && k.gorev?.id === 'vur') { gorevIlerle(d, d.kim, 'vur', ctx, n); if (k.gorev.id !== 'vur') return bekle(d, 'karar', ctx, 0); }
   return gec(d, 'karar');
 }
 function ilerle(d, ctx) {
@@ -180,8 +223,11 @@ function ilerle(d, ctx) {
     d.ilkAdim = false;
     const l = acikYollar(k.yer, d.bariyer);
     if (l.length > 1 && d.secim === null) { bosalt(); return bekle(d, 'yon', ctx, 0); }
+    const sapti = ARAYOL.some((x) => x.ilk === (l.length > 1 ? d.secim : l[0]));
     k.yer = l.length > 1 ? d.secim : l[0]; d.secim = null; d.kalan--;
     yol.push(k.yer);
+    if (sapti && k.gorev?.id === 'arayol') { if (k.gorev.say + 1 >= GOREVLER.arayol.n) bosalt(); gorevIlerle(d, p, 'arayol', ctx); }
+    if (k.yer === d.hayalet?.yer) { bosalt(); hayaletYakala(d, p, ctx); }
     if (k.yer === d.kupaYeri && k.altin >= KUPA_FIYAT) {
       bosalt();
       k.altin -= KUPA_FIYAT; k.kupa++;
@@ -191,11 +237,15 @@ function ilerle(d, ctx) {
     }
   }
   bosalt();
+  if (k.gorev?.id === 'altin' && d.kareler[k.yer] === 'altin') gorevIlerle(d, p, 'altin', ctx);
+  if (k.gorev?.id === 'sandik' && d.kareler[k.yer] === 'esya') gorevIlerle(d, p, 'sandik', ctx);
   const bayilma = k.bayilma, duzenek = d.kareler[k.yer] === 'duzenek';
   kareEtkisi(d, p, ctx);
   return bekle(d, duzenek && k.bayilma === bayilma ? 'mekanizma' : 'siradaki', ctx);
 }
-export const kurulabilir = (d, p, yer, menzil = ESYALAR.tuzak.menzil) => yer !== 0 && !KAPILAR.includes(yer) && !d.tuzaklar.some((t) => t.yer === yer) && Math.min(uzaklik(d.kisiler[p].yer, yer), uzaklik(yer, d.kisiler[p].yer)) <= menzil;
+// İskeleye, girdaba, düzeneğe ve zaten tuzaklı karelere kapan kurulmaz.
+const kapanOlur = (d, yer) => yer !== 0 && !['kapi', 'diken', 'duzenek'].includes(d.kareler[yer]) && !d.tuzaklar.some((t) => t.yer === yer);
+export const kurulabilir = (d, p, yer, menzil = ESYALAR.tuzak.menzil) => kapanOlur(d, yer) && Math.min(uzaklik(d.kisiler[p].yer, yer), uzaklik(yer, d.kisiler[p].yer)) <= menzil;
 function mekanizma(d, p, h, ctx) {
   const o = { p, ne: h.ne };
   if (h.ne === 'top') {
@@ -209,7 +259,7 @@ function mekanizma(d, p, h, ctx) {
     d.bariyer.push({ yer: h.yer, bitis: d.tur + 2 });
     olay(d, 'mekanizma', { ...o, yer: h.yer });
   } else if (h.ne === 'yengec') {
-    const rakip = kalanlar(d).filter((q) => q !== p), l = SONRA.map((_, i) => i).filter((i) => i && !KAPILAR.includes(i) && !d.tuzaklar.some((t) => t.yer === i) && rakip.some((q) => { const u = uzaklik(d.kisiler[q].yer, i); return u >= 2 && u <= 12; })), yerler = ctx.karistir(l).slice(0, 3);
+    const rakip = kalanlar(d).filter((q) => q !== p), l = SONRA.map((_, i) => i).filter((i) => kapanOlur(d, i) && rakip.some((q) => { const u = uzaklik(d.kisiler[q].yer, i); return u >= 2 && u <= 12; })), yerler = ctx.karistir(l).slice(0, 3);
     for (const yer of yerler) d.tuzaklar.push({ yer, kim: p });
     olay(d, 'mekanizma', { ...o, yerler });
   } else return null;
@@ -259,6 +309,7 @@ function esyaKullan(d, p, h, ctx) {
   if (id === 'zincir' && k.yer === 0) return null;
   k.esya.splice(h.i, 1);
   d.esyaKullandi = true;
+  gorevIlerle(d, p, 'esya', ctx);
   const o = { p, id, hedef: e.hedef === 'kisi' ? q : null };
   if (id === 'pusula') { d.sabitZar = h.sayi; d.cift = false; o.sayi = h.sayi; }
   if (id === 'kaya') { // tepede sağa sola ayrılmaz, düz gider
@@ -314,7 +365,7 @@ function miniBitir(d, ctx) {
     x.cesur = d.cesur[x.p];
     if (x.cesur) x.odul = x.sira === enSon && enSon > 0 ? -Math.min(5, k.altin) : x.odul * 2;
     if (x.odul > 0) x.odul *= kat;
-    if (x.sira === 0 && x.skor >= 0) { k.birinci++; if (d.mod === 'tahta' && k.kilik === 6) x.odul += 6; }
+    if (x.sira === 0 && x.skor >= 0) { k.birinci++; gorevIlerle(d, x.p, 'mini', ctx); if (d.mod === 'tahta' && k.kilik === 6) x.odul += 6; }
     k.altin += x.odul;
   }
   // Dev Ahtapot'a en çok hasarı veren kupayı alır; bahis iki kişi arasında kapanır.
@@ -363,18 +414,35 @@ const kareleriDag = (ctx) => {
   return kare;
 };
 
+// Ada büyümeden önce başlamış maç yeni haritaya taşınır: herkes iskeleye döner, altın, kupa ve eşyalar kalır.
+// Görünüm de aynı sonucu bulsun diye kareler sabit bir sırayla dağıtılır.
+function uyarla(eski) {
+  if (eski.kareler.length === KARE_SAYISI) return eski;
+  const d = JSON.parse(JSON.stringify(eski));
+  let t = 71;
+  const rastgele = () => { t = (t * 16807) % 2147483647; return t / 2147483647; }, karistir = (l) => l.map((x) => [rastgele(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  d.kareler = kareleriDag({ rastgele, karistir });
+  for (const k of d.kisiler) k.yer = 0;
+  Object.assign(d, { tuzaklar: [], bariyer: [], kalan: 0, secim: null, dukkan: null, olaylar: [], hayalet: d.mod === 'tahta' ? { yer: TEPE, sandik: 4 } : null });
+  if (d.kupaYeri >= 0) d.kupaYeri = SONRA.findIndex((_, i) => i > 10 && d.kareler[i] === 'altin');
+  if (['yon', 'dukkan', 'mekanizma'].includes(d.asama)) d.asama = 'karar';
+  if (['yon', 'dukkan', 'mekanizma'].includes(d.sonra)) d.sonra = 'karar';
+  return d;
+}
+
 export const KURAL = {
   yeniMac(a, ctx) {
     const n = ctx.oyuncuSayisi, mod = a.mod === 'mini' ? 'mini' : 'tahta', tur = Number(a.tur);
     return {
       mod, harita: a.harita === 'gunbatimi' ? 'gunbatimi' : 'ada', turSayisi: [12, 24, 36].includes(tur) ? tur : 24, tur: 0, asama: 'sec', no: 1, sonra: null, bitis: 0, birikenMs: 0,
-      kisiler: Array.from({ length: n }, () => ({ kilik: null, bot: false, yer: 0, can: CAN, altin: mod === 'mini' ? 0 : 10, kupa: 0, esya: [], kalkan: false, cikti: false, hasar: 0, birinci: 0, bayilma: 0, zehir: null })),
-      kareler: kareleriDag(ctx), kupaYeri: -1, tuzaklar: [], bariyer: [], sira: ctx.karistir(Array.from({ length: n }, (_, i) => i)), siraNo: 0, kim: -1, kalan: 0, zar: null, secim: null, cift: false, sabitZar: 0, dukkan: null, ugradi: false, ilkAdim: false, bahis: null, bahisSonuc: null, devKupa: -1, esyaKullandi: false,
+      kisiler: Array.from({ length: n }, () => ({ gorev: mod === 'tahta' ? yeniGorev(ctx) : null, hasarSay: 0, kilik: null, bot: false, yer: 0, can: CAN, altin: mod === 'mini' ? 0 : 10, kupa: 0, esya: [], kalkan: false, cikti: false, hasar: 0, birinci: 0, bayilma: 0, zehir: null })),
+      hayalet: mod === 'tahta' ? { yer: TEPE, sandik: 4 } : null, kareler: kareleriDag(ctx), kupaYeri: -1, tuzaklar: [], bariyer: [], sira: ctx.karistir(Array.from({ length: n }, (_, i) => i)), siraNo: 0, kim: -1, kalan: 0, zar: null, secim: null, cift: false, sabitZar: 0, dukkan: null, ugradi: false, ilkAdim: false, bahis: null, bahisSonuc: null, devKupa: -1, esyaKullandi: false,
       torba: [], mini: null, hazir: [], cesur: [], skor: [], sonuc: null, oduller: [], olayNo: 0, olaylar: [],
     };
   },
 
   hamle(d, p, h, ctx) {
+    d = uyarla(d);
     const k = d.kisiler[p];
     if (!k || k.cikti || d.asama === 'bitti') return null;
     if (h.tip === 'sec') {
@@ -400,8 +468,9 @@ export const KURAL = {
     if (d.asama === 'karar') {
       if (h.tip === 'esya') return tamsayi(h.i, 0, ESYA_SINIRI - 1) ? esyaKullan(d, p, h, ctx) : null;
       if (h.tip !== 'zar') return null;
-      const s = d.sabitZar, zar = s ? (s > 6 ? [6, s - 6] : [s]) : Array.from({ length: d.cift ? 3 : 2 }, () => 1 + Math.floor(ctx.rastgele() * 6));
+      const s = d.sabitZar, tek = h.tek === true && !s && !d.cift, zar = s ? (s > 6 ? [6, s - 6] : [s]) : Array.from({ length: d.cift ? 3 : tek ? 1 : 2 }, () => 1 + Math.floor(ctx.rastgele() * 6));
       d.zar = zar; d.cift = false; d.sabitZar = 0; d.ilkAdim = true; d.kalan = zar.reduce((a, b) => a + b, 0);
+      if (tek) { k.altin += TEK_ZAR_ALTIN; olay(d, 'kare', { p, tur: 'altin', miktar: TEK_ZAR_ALTIN }); }
       olay(d, 'zar', { p, zar });
       return ilerle(d, ctx);
     }
@@ -415,7 +484,7 @@ export const KURAL = {
       const id = d.dukkan?.[h.i];
       if (h.i !== -1) {
         if (!tamsayi(h.i, 0, 2) || !id || k.altin < ESYALAR[id].fiyat || k.esya.length >= ESYA_SINIRI) return null;
-        k.altin -= ESYALAR[id].fiyat; k.esya.push(id); olay(d, 'alis', { p, fiyat: ESYALAR[id].fiyat });
+        k.altin -= ESYALAR[id].fiyat; k.esya.push(id); olay(d, 'alis', { p, fiyat: ESYALAR[id].fiyat }); gorevIlerle(d, p, 'dukkan', ctx);
       }
       d.dukkan = null;
       return ilerle(d, ctx);
@@ -424,6 +493,7 @@ export const KURAL = {
   },
 
   zaman(d, ctx) {
+    d = uyarla(d);
     if (d.asama === 'oynuyor' && ctx.simdi >= d.bitis) return sonrakiAdim(d, ctx);
     if (d.asama === 'mini' && ctx.simdi >= d.bitis) return miniBitir(d, ctx);
     if (d.asama === 'mini-sonuc' && ctx.simdi >= d.bitis) return sonucGec(d, ctx);
@@ -432,6 +502,7 @@ export const KURAL = {
   },
 
   ayril(d, p, ctx) {
+    d = uyarla(d);
     if (d.asama === 'bitti') return d;
     d.kisiler[p].cikti = true;
     d.tuzaklar = d.tuzaklar.filter((t) => t.kim !== p);
@@ -448,10 +519,11 @@ export const KURAL = {
   },
 
   gorunum(d, p, ctx) {
+    d = uyarla(d);
     const benim = d.kim === p && !d.kisiler[p].cikti, secili = d.asama === 'mini-sonuc' || d.asama === 'mini';
     return {
       adim: String(d.no), mod: d.mod, harita: d.harita, asama: d.asama, tur: d.tur, turSayisi: d.turSayisi, kim: d.kim, kalan: d.kalan, cift: d.cift, esyaKullandi: d.esyaKullandi,
-      kisiler: d.kisiler.map((k) => ({ kilik: k.kilik, bot: k.bot, yer: k.yer, can: k.can, altin: k.altin, kupa: k.kupa, esyaSayisi: k.esya.length, kalkan: k.kalkan, cikti: k.cikti, hasar: k.hasar, birinci: k.birinci, zehir: k.zehir?.tur ?? 0 })),
+      kisiler: d.kisiler.map((k) => ({ kilik: k.kilik, bot: k.bot, yer: k.yer, can: k.can, altin: k.altin, kupa: k.kupa, esyaSayisi: k.esya.length, kalkan: k.kalkan, cikti: k.cikti, hasar: k.hasar, birinci: k.birinci, zehir: k.zehir?.tur ?? 0, gorev: k.gorev ?? null })), hayalet: d.hayalet ?? null,
       sabitZar: d.sabitZar, dukkan: d.asama === 'dukkan' ? d.dukkan : null, bahis: d.bahis, bahisSonuc: d.asama === 'mini-sonuc' ? d.bahisSonuc : null, devKupa: d.asama === 'mini-sonuc' ? d.devKupa : -1,
       esyalarim: d.kisiler[p].esya, kareler: d.kareler, kupaYeri: d.kupaYeri, tuzaklar: d.tuzaklar, bariyer: d.bariyer, sira: d.sira,
       mini: d.mini, hazir: d.hazir, cesur: secili ? d.cesur : null, bitirdi: d.asama === 'mini' ? d.skor.map((x) => x !== null) : null, sonuc: d.asama === 'mini-sonuc' ? d.sonuc : null,

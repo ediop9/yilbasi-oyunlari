@@ -1,7 +1,7 @@
 // Kargaşa Adası'nın modelleri: hepsi hesapla üretilir, dosya yoktur. Köşe: yer 3, normal 3, renk 3, malzeme 1.
 // Renk null ise örneğin rengi (oyuncu rengi) kullanılır. Malzemeler kargasa-cizici.js gölgelendiricisiyle aynıdır; +0.5 üstüne kar yağdırır.
 import { rng } from './kargasa-mini.js';
-import { YER, SONRA } from './kargasa-kural.js';
+import { YER, SONRA, BUYUT } from './kargasa-kural.js';
 
 export const MAL = { kumas: 0, celik: 1, tas: 2, ahsap: 3, kar: 4, deri: 5, altin: 6, buz: 7, kurk: 8, isik: 9, ten: 10, boya: 11, yaprak: 12, araziKar: 20, araziLav: 21, araziAda: 22 };
 export const renkOku = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -224,7 +224,17 @@ export const basamakAgi = tembel((y) => { y.ile(MAL.ahsap).kutu(0, 0, 0, 0.3, 0.
 export const okAgi = tembel((y) => y.grup({ rx: -PI / 2 }, () => { y.ile(MAL.boya).levha([[0, 0.42], [0.36, 0.02], [0.15, 0.02], [0.15, -0.36], [-0.15, -0.36], [-0.15, 0.02], [-0.36, 0.02]].reverse(), 0.1, C.beyaz, 0.12); y.ile(MAL.isik).levha([[0, 0.32], [0.22, 0.07], [0.08, 0.07], [0.08, -0.29], [-0.08, -0.29], [-0.08, 0.07], [-0.22, 0.07]].reverse(), 0.12, null); }));
 export const paraAgi = tembel((y) => y.grup({ rx: PI / 2 }, () => { y.ile(MAL.altin).silindir(0, -0.02, 0, 0.15, 0.15, 0.04, C.altin, 26); for (const s of [-1, 1]) y.halka(0, s * 0.02, 0, 0.135, 0.013, C.altin, 26, 6).kaya(0, s * 0.018, 0, 0.075, 0.018, 0.085, C.altin, 3, 14, 8, 0.3); }));
 export const altinYiginAgi = tembel((y) => { const r = rng(4); for (const [x, z, n] of [[-0.12, -0.07, 6], [0.13, -0.04, 4], [0, 0.15, 3]]) for (let i = 0; i < n; i++) { const a = x + (r() - 0.5) * 0.02, b = z + (r() - 0.5) * 0.02; y.ile(MAL.boya).silindir(a, i * 0.045, b, 0.115, 0.115, 0.036, '#f5b52e', 18); if (i === n - 1) y.halka(a, i * 0.045 + 0.036, b, 0.103, 0.009, '#ffd36b', 20, 4), y.silindir(a, i * 0.045 + 0.034, b, 0.05, 0.05, 0.008, '#ffd36b', 5); } });
-export const dikenAgi = tembel((y) => { const r = rng(3); y.ile(MAL.deri).kure(0, 0.13, 0, 0.17, 0.14, 0.17, '#4b2a6b', 20, 14); for (let i = 0; i < 46; i++) { const v = (i + 0.5) / 46, b = v * 1.75, a = i * 2.4; y.grup({ y: 0.12, ry: a }, () => y.grup({ rz: -b }, () => y.silindir(0, 0.11, 0, 0.022, 0.001, 0.19 + r() * 0.07, i % 3 ? '#6d3f99' : '#8d5cc0', 6))); } });
+// Kazıklı çukur: kırılmış tahtaların arasında karanlık bir delik ve ucu yontulmuş bambular
+export const dikenAgi = tembel((y) => {
+  const r = rng(9);
+  y.ile(MAL.deri).silindir(0, 0.004, 0, 0.36, 0.36, 0.012, '#1a110a', 30);
+  for (let i = 0; i < 17; i++) { const a = (i / 17) * IKI + r() * 0.2, u = 0.36 + r() * 0.05; y.ile(MAL.tas).kaya(Math.cos(a) * u, 0.02, Math.sin(a) * u, 0.055 + r() * 0.035, 0.04 + r() * 0.025, 0.055 + r() * 0.03, i % 3 ? '#6b4d30' : '#83633f', i, 12, 8, 0.4); }
+  for (let i = 0; i < 5; i++) y.grup({ x: Math.cos(i * 1.3 + 0.4) * 0.38, y: 0.05, z: Math.sin(i * 1.3 + 0.4) * 0.38, ry: -i * 1.3 - 0.4 + (r() - 0.5) * 0.5, rz: 0.22 + r() * 0.25 }, () => y.ile(MAL.ahsap).kutu(0, 0, 0, 0.2, 0.022, 0.085, i % 2 ? C.odunA : C.odun, 0.006));
+  for (const [x, z, h] of [[0, 0, 0.4], [0.15, 0.06, 0.33], [-0.14, 0.09, 0.35], [0.05, -0.17, 0.32], [-0.12, -0.12, 0.29], [0.04, 0.2, 0.27], [0.21, -0.09, 0.25], [-0.23, -0.01, 0.24]]) y.grup({ x, z, rx: (r() - 0.5) * 0.45 + z * 0.8, rz: (r() - 0.5) * 0.45 - x * 0.8 }, () => {
+    y.ile(MAL.ahsap).silindir(0, 0, 0, 0.036, 0.032, h, '#a08a4e', 10); y.halka(0, h * 0.45, 0, 0.035, 0.006, '#77652f', 10, 5);
+    y.silindir(0, h, 0, 0.032, 0.002, 0.13, '#e6d6a2', 10); y.silindir(0, h + 0.075, 0, 0.0145, 0.002, 0.057, '#7c2a1c', 8);
+  });
+});
 export const sandikAgi = tembel((y) => { y.ile(MAL.ahsap).kutu(0, 0.13, 0, 0.46, 0.25, 0.3, C.odun, 0.012); y.grup({ y: 0.255, rz: PI / 2 }, () => y.yuzey(16, 2, (u, v) => [Math.sin(u * PI) * 0.12, (0.5 - v) * 0.46, -Math.cos(u * PI) * 0.15], C.odun, false)); for (const x of [-0.17, 0, 0.17]) { y.ile(MAL.celik).kutu(x, 0.13, 0, 0.045, 0.262, 0.315, C.koyu, 0.008); y.grup({ x, y: 0.255, rz: PI / 2 }, () => y.yuzey(16, 2, (u, v) => [Math.sin(u * PI) * 0.128, (0.5 - v) * 0.045, -Math.cos(u * PI) * 0.158], C.koyu, false)); } for (const s of [-1, 1]) y.ile(MAL.celik).kutu(s * 0.228, 0.03, 0, 0.02, 0.05, 0.32, C.koyu, 0.006); y.ile(MAL.altin).kutu(0, 0.235, 0.165, 0.09, 0.1, 0.026, C.altin, 0.012); y.ile(MAL.kumas).kure(0, 0.235, 0.18, 0.012, 0.018, 0.006, '#060607', 8, 6); });
 export const iksirAgi = tembel((y) => { y.ile(MAL.kurk).loft([[0, 0.08, 0.08], [0.05, 0.15, 0.15], [0.14, 0.175, 0.175], [0.22, 0.15, 0.15]], '#7a4a26', 26); y.ile(MAL.boya).halka(0, 0.22, 0, 0.142, 0.018, C.beyaz, 28, 8).silindir(0, 0.19, 0, 0.13, 0.13, 0.025, '#ff9a3c', 24); y.grup({ x: 0.05, y: 0.2, rz: -0.35 }, () => y.silindir(0, 0, 0, 0.013, 0.013, 0.3, C.kir, 10)); y.grup({ x: -0.06, y: 0.2, rz: 0.3 }, () => { y.ile(MAL.ahsap).silindir(0, 0, 0, 0.006, 0.006, 0.28, C.odunA, 6); y.ile(MAL.kumas).yuzey(24, 2, (u, v) => { const a = (u % 1) * IKI, r = (1 - v) * 0.14; return [Math.cos(a) * r, 0.22 + v * 0.07, Math.sin(a) * r]; }, null, true, (u) => (Math.floor((u % 1) * 8) % 2 ? renkOku('#ff5f7a') : renkOku('#fff2cf'))); }); });
 export const runAgi = tembel((y) => { y.ile(MAL.boya).grup({ y: 0.12, rx: PI / 2 }, () => y.yuzey(28, 10, (u, v) => { const t = -PI * 0.98 + u * PI * 1.42, b = (v % 1) * IKI, R = 0.115 + Math.cos(b) * 0.042; return [Math.cos(t) * R, Math.sin(b) * 0.042, Math.sin(t) * R]; }, null, false)); y.grup({ x: 0.012, y: -0.03 }, () => y.loft([[-0.09, 0.042, 0.042], [0.02, 0.042, 0.042], [0.04, 0.03, 0.03]], null, 14)); y.kure(0.012, -0.2, 0, 0.052, 0.052, 0.052, null, 16, 12); });
@@ -233,9 +243,19 @@ export const girdapAgi = tembel((y) => { y.ile(MAL.isik); for (let k = 0; k < 5;
 export const dukkanAgi = tembel((y) => { for (const [x, z] of [[-0.42, -0.24], [0.42, -0.24], [-0.42, 0.24], [0.42, 0.24]]) y.ile(MAL.ahsap).silindir(x, 0, z, 0.03, 0.026, z < 0 ? 1.0 : 0.84, C.odun, 8); y.ile(MAL.kumas).yuzey(24, 6, (u, v) => [(u - 0.5) * 1.05, 0.86 + v * 0.18 - Math.sin(u * PI * 6) ** 2 * 0.012 - Math.sin(v * PI) * 0.035, 0.36 - v * 0.7], C.kir, false, (u) => renkOku(Math.floor(u * 7.99) % 2 ? '#fff4da' : C.kir)); y.yuzey(24, 1, (u, v) => [(u - 0.5) * 1.05, 0.86 - (1 - v) * (0.07 + Math.abs(Math.sin(u * PI * 7)) * 0.05), 0.362], '#c7b58c', false); y.ile(MAL.ahsap).kutu(0, 0.36, 0.2, 0.92, 0.05, 0.26, C.odun, 0.01).kutu(0, 0.18, 0.29, 0.88, 0.32, 0.03, '#5a3d24', 0.008); y.grup({ x: -0.27, y: 0.39, z: 0.2, o: 0.55 }, () => { y.ile(MAL.isik).kure(0, 0.14, 0, 0.12, 0.13, 0.12, '#d2342c', 16, 10); y.ile(MAL.buz).silindir(0, 0.25, 0, 0.04, 0.04, 0.12, '#dfe8ee', 12); }); y.grup({ x: 0, y: 0.42, z: 0.2, rx: -PI / 2 + 0.2, rz: 0.9, o: 0.7 }, () => kilicA(y, 0.46)); y.ile(MAL.altin).kaya(0.28, 0.4, 0.2, 0.09, 0.06, 0.08, C.altin, 3, 16, 10, 0.4); y.ile(MAL.isik).kure(0.42, 0.74, 0.3, 0.04, 0.055, 0.04, [1, 0.62, 0.22], 12, 8); });
 export const kazanAgi = tembel((y) => { for (const s of [-1, 1]) y.grup({ y: 0.36, rz: s * 0.7 }, () => y.grup({ y: -0.3, sx: s }, () => kilicA(y, 0.62, 0.036))); y.ile(MAL.ahsap).grup({ y: 0.36, z: 0.05, rx: PI / 2 }, () => { y.loft([[-0.02, 0.17, 0.17], [0.02, 0.17, 0.17], [0.04, 0.12, 0.12]], C.kir, 28, 2); y.ile(MAL.altin).halka(0, 0.01, 0, 0.17, 0.018, C.altin, 32, 8).kure(0, 0.045, 0, 0.05, 0.025, 0.05, C.altin, 16, 10); }); });
 // Düzenek karesi: tahta sandık üstünde kocaman kırmızı kol
-export const duzenekAgi = tembel((y) => { y.ile(MAL.ahsap).kutu(0, 0.11, 0, 0.46, 0.22, 0.34, C.odun, 0.02); y.ile(MAL.altin); for (const s of [-1, 1]) y.kutu(s * 0.2, 0.11, 0, 0.04, 0.235, 0.355, C.altin, 0.01); y.ile(MAL.celik).grup({ y: 0.22, rx: 0, rz: PI / 2 }, () => y.silindir(0, -0.06, 0, 0.09, 0.09, 0.12, C.koyu, 22)); y.grup({ y: 0.24, rx: 0.5 }, () => { y.ile(MAL.celik).silindir(0, 0, 0, 0.026, 0.022, 0.42, C.celik, 12); y.ile(MAL.boya).kure(0, 0.46, 0, 0.082, 0.082, 0.082, C.kir, 20, 14); }); });
+export const duzenekAgi = tembel((y) => { // taş kaide, dişli çark ve ip sarılı kol
+  y.ile(MAL.tas).kaya(0, 0.05, 0, 0.3, 0.12, 0.24, C.tas, 4, 26, 14, 0.3);
+  for (const s of [-1, 1]) y.ile(MAL.ahsap).kutu(s * 0.13, 0.24, 0, 0.055, 0.3, 0.16, s > 0 ? C.odun : C.odunK, 0.012);
+  y.grup({ y: 0.3, rz: PI / 2 }, () => { y.ile(MAL.celik).silindir(0, -0.2, 0, 0.026, 0.026, 0.4, '#4a4640', 12).silindir(0, -0.032, 0, 0.135, 0.135, 0.064, '#75695a', 26); for (let i = 0; i < 10; i++) y.grup({ ry: (i / 10) * IKI }, () => y.kutu(0.15, 0, 0, 0.055, 0.056, 0.045, '#75695a', 0.008)); });
+  y.grup({ x: 0.2, y: 0.3, rx: 0.5 }, () => { y.ile(MAL.ahsap).silindir(0, -0.05, 0, 0.032, 0.025, 0.52, C.odunA, 12); y.ile(MAL.kumas); for (let i = 0; i < 6; i++) y.halka(0, 0.33 + i * 0.021, 0, 0.028, 0.011, '#cdb98a', 14, 6); y.ile(MAL.celik).kure(0, 0.48, 0, 0.034, 0.03, 0.034, '#5d5850', 14, 10); });
+});
 // Kapalı ara yolun bariyeri
-export const bariyerAgi = tembel((y) => { for (const s of [-1, 1]) y.ile(MAL.ahsap).silindir(s * 0.46, -0.1, 0, 0.055, 0.05, 0.85, C.odunK, 12); y.ile(MAL.boya); for (const h of [0.28, 0.56]) for (let i = 0; i < 6; i++) y.kutu(-0.4 + i * 0.16, h, 0.03, 0.162, 0.15, 0.05, i % 2 ? C.beyaz : C.kir, 0.008); });
+export const bariyerAgi = tembel((y) => { // ucu sivri kütüklerden, iple bağlı barikat
+  const r = rng(6);
+  for (let i = 0; i < 7; i++) { const x = -0.45 + i * 0.15, h = 0.6 + r() * 0.16, k = 0.062 + r() * 0.012; y.grup({ x, y: -0.12, rz: (r() - 0.5) * 0.07, rx: (r() - 0.5) * 0.08 }, () => { y.ile(MAL.ahsap).silindir(0, 0, 0, k, k * 0.92, h, i % 2 ? C.odun : C.odunK, 12); y.silindir(0, h, 0, k * 0.92, 0.006, 0.15, C.odunA, 12); }); }
+  for (const h of [0.14, 0.4]) { y.ile(MAL.ahsap).grup({ y: h, z: 0.085, rz: PI / 2 + (r() - 0.5) * 0.06 }, () => y.silindir(0, -0.54, 0, 0.036, 0.032, 1.08, C.odunA, 10)); y.ile(MAL.kumas); for (const x of [-0.45, -0.15, 0.15, 0.45]) for (const q of [-1, 1]) y.grup({ x, y: h, z: 0.075, rz: q * 0.7, rx: PI / 2 - 0.1 }, () => y.halka(0, 0, 0, 0.056, 0.013, '#cdb98a', 16, 5)); }
+  for (const s of [-1, 1]) y.grup({ x: s * 0.36, y: -0.12, z: 0.42, rx: -0.75 }, () => y.ile(MAL.ahsap).silindir(0, 0, 0, 0.04, 0.034, 0.62, C.odunK, 10));
+});
 // Kıyı topu: namlu +z
 export const kiyiTopuAgi = tembel((y) => { y.ile(MAL.ahsap).kutu(0, 0.16, -0.05, 0.34, 0.14, 0.6, C.odun, 0.025); for (const s of [-1, 1]) for (const z of [-0.24, 0.16]) y.grup({ x: s * 0.2, y: 0.1, z, rz: PI / 2 }, () => y.silindir(0, -0.035, 0, 0.1, 0.1, 0.07, C.odunK, 18)); y.grup({ y: 0.34, z: -0.05, rx: PI / 2 - 0.3 }, () => { y.ile(MAL.celik).loft([[-0.36, 0.06, 0.06], [-0.3, 0.145, 0.145], [0, 0.135, 0.135], [0.38, 0.105, 0.105], [0.42, 0.14, 0.14], [0.5, 0.14, 0.14]], '#3a3f4a', 26); y.silindir(0, 0.49, 0, 0.085, 0.085, 0.03, '#0b0c0f', 18); y.ile(MAL.altin); for (const h of [-0.12, 0.2]) y.halka(0, h, 0, 0.13, 0.016, C.altin, 24, 6); }); });
 export const bayrakAgi = tembel((y) => { y.ile(MAL.ahsap).silindir(0, 0, 0, 0.032, 0.022, 1.6, C.odun, 10); y.ile(MAL.altin).kure(0, 1.62, 0, 0.045, 0.045, 0.045, C.altin, 14, 10); const F = (u, v) => [0.03 + u * 0.72, 1.1 + v * 0.44 - u * 0.03, Math.sin(u * 7) * 0.05 * u]; y.ile(MAL.kumas).yuzey(18, 8, F, null, false); y.ile(MAL.boya); for (const s of [-1, 1]) y.grup({ x: 0.38, y: 1.33, z: 0.018 + s * 0.012 }, () => { y.kure(0, 0.02, 0, 0.085, 0.078, 0.02, C.beyaz, 18, 10).kutu(0, -0.06, 0, 0.08, 0.05, 0.03, C.beyaz, 0.014); for (const q of [-1, 1]) y.kure(q * 0.032, 0.015, s * 0.018, 0.02, 0.022, 0.008, C.siyah, 10, 8); }); });
@@ -243,8 +263,18 @@ export const mangalAgi = tembel((y) => { y.ile(MAL.ahsap).silindir(0, -0.1, 0, 0
 export const alevAgi = tembel((y) => y.ile(MAL.isik).loft([[0, 0.1, 0.1], [0.09, 0.14, 0.14], [0.22, 0.095, 0.095, 0.015], [0.36, 0.04, 0.04, -0.02], [0.48, 0.004, 0.004, 0.01]], null, 14));
 export const kupaAgi = tembel((y) => { y.ile(MAL.altin).loft([[0, 0.17, 0.17], [0.03, 0.17, 0.17], [0.06, 0.1, 0.1], [0.12, 0.035, 0.035], [0.17, 0.055, 0.055], [0.21, 0.035, 0.035], [0.27, 0.1, 0.1], [0.36, 0.19, 0.19], [0.5, 0.215, 0.215], [0.57, 0.225, 0.225]], C.altin, 36); y.silindir(0, 0.5, 0, 0.2, 0.2, 0.074, '#8a5a14', 28); y.halka(0, 0.57, 0, 0.222, 0.016, C.altin, 36, 8); for (const s of [-1, 1]) y.grup({ x: s * 0.2, y: 0.44, rx: PI / 2 }, () => y.halka(0, 0, 0, 0.11, 0.02, C.altin, 24, 8)); yildizKoy(y, 0, 0.42, 0.205, 0.085, '#fff0b0'); });
 export const kaideAgi = tembel((y) => { y.ile(MAL.boya).loft([[0, 0.42, 0.42], [0.1, 0.4, 0.4], [0.12, 0.33, 0.33], [0.3, 0.3, 0.3], [0.33, 0.36, 0.36], [0.4, 0.36, 0.36]], '#fff4da', 40, 2); y.halka(0, 0.11, 0, 0.36, 0.022, C.altin, 40, 8).halka(0, 0.33, 0, 0.345, 0.018, C.altin, 40, 8); });
-export const tuzakAgi = tembel((y) => { // yengeç
-  y.ile(MAL.boya).kure(0, 0.13, 0, 0.19, 0.105, 0.145, C.kir, 24, 16); for (const s of [-1, 1]) { y.silindir(s * 0.06, 0.2, 0.09, 0.013, 0.013, 0.1, C.kir, 8).kure(s * 0.06, 0.32, 0.095, 0.036, 0.04, 0.034, '#fbfaf6', 14, 10).kure(s * 0.056, 0.322, 0.124, 0.015, 0.02, 0.008, '#1b1410', 10, 8); for (let i = 0; i < 3; i++) y.grup({ x: s * 0.15, y: 0.1, z: -0.09 + i * 0.07, rz: s * -1.9 }, () => y.silindir(0, 0, 0, 0.022, 0.008, 0.16, '#c93830', 8)); y.grup({ x: s * 0.2, y: 0.15, z: 0.13, ry: s * 0.5 }, () => { y.kure(0, 0.03, 0.03, 0.05, 0.06, 0.07, C.kir, 16, 12); for (const q of [-1, 1]) y.grup({ y: 0.05, z: 0.07, rx: PI / 2 - 0.5, rz: q * 0.35, x: q * 0.025 }, () => y.silindir(0, 0, 0, 0.027, 0.004, 0.11, '#f36a5c', 8)); }); } y.grup({ y: 0.12, z: 0.138, rx: PI / 2 }, () => y.halka(0, 0, 0, 0.04, 0.007, '#6b1512', 14, 6, 0.5));
+export const tuzakAgi = tembel((y) => { // çelik kapan: iki dişli çene, yaylar, zincir; ortadaki basma tablası sahibinin renginde
+  const PAS = '#6d5a4a', DEMIR = '#8b857b', N = 9, R = 0.29, nokta = (s, a) => [s * Math.cos(a) * R, 0.035 + Math.cos(a) * 0.13, Math.sin(a) * R];
+  y.ile(MAL.celik).kutu(0, 0.018, 0, 0.055, 0.02, 0.8, PAS, 0.006).kutu(0, 0.016, 0, 0.46, 0.018, 0.05, PAS, 0.006);
+  for (const s of [-1, 1]) for (let i = 0; i <= N; i++) {
+    const a = -PI / 2 + (i / N) * PI, [x, h, z] = nokta(s, a);
+    if (i < N) { const [p, q, t] = nokta(s, a + PI / N), u = Math.hypot(p - x, t - z); y.grup({ x: (x + p) / 2, y: (h + q) / 2, z: (z + t) / 2, ry: Math.atan2(p - x, t - z) }, () => y.grup({ rx: -Math.atan2(q - h, u) }, () => y.kutu(0, 0, 0, 0.026, 0.044, Math.hypot(u, q - h) + 0.014, DEMIR, 0.006))); }
+    if (i && i < N) y.grup({ x, y: h + 0.012, z, rz: s * 0.35 }, () => y.silindir(0, 0, 0, 0.022, 0.0015, 0.105, '#b9b3a6', 6));
+  }
+  for (const s of [-1, 1]) { y.kure(0, 0.045, s * R, 0.036, 0.036, 0.03, PAS, 12, 8); y.grup({ y: 0.05, z: s * 0.37, rx: PI / 2 }, () => y.halka(0, 0, 0, 0.045, 0.014, DEMIR, 16, 6)); }
+  y.halka(0, 0.036, 0, 0.118, 0.014, PAS, 26, 6);
+  y.ile(MAL.boya).silindir(0, 0.026, 0, 0.11, 0.105, 0.018, null, 26);
+  y.ile(MAL.celik); for (let i = 0; i < 5; i++) y.grup({ x: 0.27 + i * 0.05, y: 0.028, z: 0.03 + Math.sin(i * 1.4) * 0.03, ry: 0.3, rx: i % 2 ? 0 : 1.2 }, () => y.halka(0, 0, 0, 0.026, 0.008, DEMIR, 12, 5));
 });
 export const zarAgi = tembel((y) => {
   y.ile(MAL.deri).kutu(0, 0, 0, 1, 1, 1, '#d8cdb2', 0.13, 4);
@@ -304,13 +334,14 @@ export const devBasAgi = tembel((y) => { y.ile(MAL.ten).loft([[-0.5, 0.75, 0.6],
 export const devKolAgi = tembel((y) => { const yol = (v) => [0, -v * 2.5 + (v > 0.72 ? (v - 0.72) ** 2 * 5.5 : 0), Math.sin(v * 3.4) * 0.35 + (v > 0.6 ? (v - 0.6) * 1.1 : 0)], R = (v) => 0.42 * (1 - v * 0.72) * (v > 0.94 ? Math.sqrt(Math.max(0, (1 - v) / 0.06)) : 1); y.ile(MAL.ten).yuzey(22, 34, (u, v) => { const a = (u % 1) * IKI, [x, h, z] = yol(v), r = R(v); return [x + Math.cos(a) * r, h + Math.sin(a) * r * v * 0.5, z + Math.sin(a) * r]; }, AH[0]); y.kure(0, 0, 0, 0.42, 0.4, 0.42, AH[0], 24, 16); y.ile(MAL.boya); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const v = 0.16 + i * 0.088, [, h, z] = yol(v), r = R(v); y.grup({ x: s * r * 0.42, y: h, z: z + r * 0.88, rx: PI / 2, o: r * 0.75 }, () => y.halka(0, 0, 0, 0.3, 0.13, '#ffc4dd', 14, 7)); } });
 
 // ---------------------------------------------------------------- ada
-export const ADA_A = 9.3, ADA_B = 13;
+export const ADA_A = 9.3 * BUYUT[0], ADA_B = 13 * BUYUT[1];
+const TEPELER = [[0, 0, 13, 48, 2.1], [-4.6, 13.5, 11, 26, 0.9], [4.6, -13, 11, 30, 1.05]]; // x, z, genişlikler, boy
 const YOLLAR = SONRA.flatMap((l, a) => l.map((b) => [...YER[a], ...YER[b]]));
 const yolUzak = (x, z) => { let en = 99; for (const [a, b, c, d] of YOLLAR) { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))), k = Math.hypot(x - a - u * t, z - b - v * t); if (k < en) en = k; } return en; };
 const yum = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const kiyiE = (x, z) => { const a = Math.atan2(z, x); return Math.hypot(x / ADA_A, z / ADA_B) * (1 - 0.02 * Math.sin(a * 5 + 1) - 0.014 * Math.sin(a * 9)); };
 const hamY = (x, z, yu = null) => { // yumuşak tepeli, kumsalı denize inen ada
-  const e = kiyiE(x, z), kenar = e > 0.9 ? -Math.min(3, (e - 0.9) * 4.6 + Math.max(0, e - 1) * 12) : 0, taban = 1.75 * Math.exp(-(x * x / 8 + z * z / 15)) + 0.16;
+  const e = kiyiE(x, z), kenar = e > 0.9 ? -Math.min(3, (e - 0.9) * 4.6 + Math.max(0, e - 1) * 12) : 0, taban = TEPELER.reduce((t, [a, b, p, q, h]) => t + h * Math.exp(-((x - a) ** 2 / p + (z - b) ** 2 / q)), 0.16);
   return taban + (gur3(x * 0.6 + 3, 0, z * 0.6 + 8) - 0.35) * 0.7 * yum(0.8, 2, yu ?? yolUzak(x, z)) * yum(0.92, 0.7, e) + kenar;
 };
 export const KARE_YER = YER.map(([x, z]) => [x, hamY(x, z, 0) + 0.12, z]);
@@ -319,7 +350,7 @@ export const zeminY = (x, z) => { let y = hamY(x, z); for (const [a, b, c] of KA
 let ada = null;
 export function adaAgi() {
   return (ada ??= (() => {
-    const en = 104, boy = 144, W = 24, H = 32, y = new Yapi(), T = new Float32Array((en + 1) * (boy + 1)), X = (i) => (i / en - 0.5) * W, Z = (j) => (j / boy - 0.5) * H, al = (i, j) => T[Math.max(0, Math.min(boy, j)) * (en + 1) + Math.max(0, Math.min(en, i))], a = W / en, c = H / boy;
+    const en = 120, boy = 228, W = 30, H = 60, y = new Yapi(), T = new Float32Array((en + 1) * (boy + 1)), X = (i) => (i / en - 0.5) * W, Z = (j) => (j / boy - 0.5) * H, al = (i, j) => T[Math.max(0, Math.min(boy, j)) * (en + 1) + Math.max(0, Math.min(en, i))], a = W / en, c = H / boy;
     for (let j = 0; j <= boy; j++) for (let i = 0; i <= en; i++) T[j * (en + 1) + i] = zeminY(X(i), Z(j));
     for (let j = 0; j <= boy; j++) for (let i = 0; i <= en; i++) {
       const t = al(i, j), n = birim((al(i - 1, j) - al(i + 1, j)) / (2 * a), 1, (al(i, j - 1) - al(i, j + 1)) / (2 * c)), x = X(i), z = Z(j);
@@ -334,7 +365,7 @@ const SONRA_COK = new Set(SONRA.flatMap((l, i) => (l.length > 1 ? [YER[i].join()
 export const yolAgi = tembel((y) => { // kareleri bağlayan açık renkli yol ve yön okları
   for (const [a, b, c, d] of YOLLAR) {
     const u = c - a, v = d - b, L = Math.hypot(u, v), nx = -v / L, nz = u / L, Y = (t, w) => zeminY(a + u * t + nx * w, b + v * t + nz * w);
-    y.ile(MAL.kumas).yuzey(4, 9, (p, q) => { const w = (0.5 - p) * 0.34; return [a + u * q + nx * w, Math.max(Y(q, w), Y(q, 0)) + 0.045 - (p === 0 || p === 1 ? 0.05 : 0), b + v * q + nz * w]; }, '#d9bf90', false);
+    y.ile(MAL.kumas).yuzey(4, 9, (p, q) => { const w = (0.5 - p) * 0.46; return [a + u * q + nx * w, Math.max(Y(q, w), Y(q, 0)) + 0.045 - (p === 0 || p === 1 ? 0.05 : 0), b + v * q + nz * w]; }, '#d9bf90', false);
     if (SONRA_COK.has(a + ',' + b)) y.grup({ x: (a + c) / 2, y: Y(0.5, 0) + 0.066, z: (b + d) / 2, ry: Math.atan2(u, v) }, () => y.grup({ rx: PI / 2 }, () => y.ile(MAL.boya).levha([[-0.1, -0.045], [0, 0.045], [0.1, -0.045], [0.1, 0.02], [0, 0.11], [-0.1, 0.02]].reverse(), 0.02, '#8a633f')));
   }
 });
@@ -342,12 +373,13 @@ export const denizAgi = tembel((y) => y.izgara(60, 60, (i, j) => { const k = (t)
 export const BASAMAKLAR = [];
 const SUS = { palmiye: palmiyeAgi, palmiye2: palmiye2Agi, cali: caliAgi, kaya: tropikKayaAgi, kulube: kulubeAgi, fener: fenerKuleAgi, fici: ficiAgi, sandal: sandalAgi, iskele: iskeleAgi, gemi: gemiAgi };
 export const susAgi = (s) => SUS[s.tur]();
+export const TOP_YER = [[0, 5.2], [-4.6, -4.8]].map(([x, z]) => [x * BUYUT[0], z * BUYUT[1]]); // kıyı topları
 export const SUSLER = (() => {
   const r = rng(77), l = [];
   const ekle = (tur, x, z, o, aci, dy = -0.04) => l.push({ tur, x, z, y: zeminY(x, z) + dy, o, aci, renk: renkOku('#2f8cf0') });
-  l.push({ tur: 'gemi', x: 6.4, y: -0.62, z: 13.4, o: 1.05, aci: -1.15, renk: renkOku(C.kir) }, { tur: 'iskele', x: 3.1, y: -0.12, z: 13.0, o: 1, aci: 0.25, renk: [1, 1, 1] }, { tur: 'sandal', x: -4.2, y: -0.6, z: 13.6, o: 1, aci: 0.9, renk: renkOku('#2fbf71') });
-  const uygun = (x, z, u, m, eMax) => kiyiE(x, z) < eMax && yolUzak(x, z) > u && l.every((s) => Math.hypot(s.x - x, s.z - z) > m);
-  for (const [tur, adet, u, m, o, eMax] of [['fener', 1, 1.35, 4, 1, 0.9], ['kulube', 3, 1.45, 3.6, 0.95, 0.75], ['palmiye', 9, 1.0, 1.7, 0.95, 0.93], ['palmiye2', 6, 1.0, 1.6, 0.95, 0.93], ['kaya', 4, 1.0, 1.9, 0.9, 0.93], ['cali', 11, 0.85, 1.0, 0.95, 0.74]])
-    for (let k = 0, n = 0; k < 1500 && n < adet; k++) { const x = (r() - 0.5) * 18, z = tur === 'fener' ? -4 - r() * 8 : (r() - 0.5) * 25; if (uygun(x, z, u, m, eMax)) { ekle(tur, x, z, o * (0.88 + r() * 0.24), tur === 'kulube' ? (r() - 0.5) * 0.9 : r() * 6.28); n++; } }
+  l.push({ tur: 'gemi', x: 9.4, y: -0.62, z: 23.2, o: 1.05, aci: -1.15, renk: renkOku(C.kir) }, { tur: 'iskele', x: 3.6, y: -0.12, z: 24.9, o: 1, aci: 0.25, renk: [1, 1, 1] }, { tur: 'sandal', x: -5.6, y: -0.6, z: 25, o: 1, aci: 0.9, renk: renkOku('#2fbf71') });
+  const uygun = (x, z, u, m, eMax) => kiyiE(x, z) < eMax && yolUzak(x, z) > u && l.every((s) => Math.hypot(s.x - x, s.z - z) > m) && TOP_YER.every(([a, b]) => Math.hypot(a - x, b - z) > 1.5);
+  for (const [tur, adet, u, m, o, eMax] of [['fener', 1, 1.35, 4, 1, 0.9], ['kulube', 4, 1.6, 6, 0.95, 0.75], ['palmiye', 13, 1.25, 2.4, 1, 0.93], ['palmiye2', 9, 1.2, 2.2, 1, 0.93], ['kaya', 7, 1.15, 2.6, 1, 0.93], ['cali', 18, 1.0, 1.5, 1, 0.76]])
+    for (let k = 0, n = 0; k < 1500 && n < adet; k++) { const x = (r() - 0.5) * 18 * BUYUT[0], z = (tur === 'fener' ? -4 - r() * 8 : (r() - 0.5) * 25) * BUYUT[1]; if (uygun(x, z, u, m, eMax)) { ekle(tur, x, z, o * (0.88 + r() * 0.24), tur === 'kulube' ? (r() - 0.5) * 0.9 : r() * 6.28); n++; } }
   return l;
 })();

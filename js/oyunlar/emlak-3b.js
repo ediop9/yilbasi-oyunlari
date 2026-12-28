@@ -1,6 +1,6 @@
 // Han Hamam'ın 3B sahnesi: elle yazılmış küçük WebGL2 çizici. Kütüphane ve dış dosya yok.
 // WebGL2 yoksa sahne3Kur null döner, oyun düz tahtayla sürer.
-import { TASLAR, tasHazir, tasIste, evAgi, konakAgi, bayrakAgi, camAgi, desteAgi, halkaAgi, kaideAgi, cerceveAgi, zarAgi, ZAR_YON } from './emlak-tas.js';
+import { TASLAR, tasHazir, tasIste, evAgi, konakAgi, bayrakAgi, camAgi, desteAgi, halkaAgi, kaideAgi, cerceveAgi, zarAgi, ZAR_YON, sehirAgi, suAgi, vapurcukAgi, martiAgi, karAgi, muhurAgi, yildizAgi, balonAgi, SU_Y } from './emlak-tas.js';
 
 export const DERIN = 0.92;                      // bir karenin derinliği; genişliği 1
 export const SUTUN = 7, SATIR = 11;             // tahtanın çevresi: 2 * (7 + 11) - 4 = 32 kare
@@ -55,7 +55,7 @@ void main() {
 const PIKSEL = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vP, vN, vC; in float vM; in vec4 vL;
-uniform vec3 uKam, uIsik; uniform vec2 uBoy; uniform int uTur; uniform float uParla;
+uniform vec3 uKam, uIsik; uniform vec2 uBoy; uniform int uTur; uniform float uParla, uAn, uDalga;
 uniform sampler2D uDoku; uniform sampler2DShadow uGolge;
 out vec4 cikti;
 float karma(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -82,6 +82,13 @@ void main() {
     float t = floor(vP.z / 1.3), g = bulanik(vec2(vP.x * .9 + t * 17., vP.z * 13.)) * .6 + bulanik(vec2(vP.x * 3. + t * 5., vP.z * 46.)) * .4;
     float cizgi = smoothstep(0., .022, abs(fract(vP.z / 1.3) - .5) * -1. + .5);
     renk = mix(vec3(.24, .125, .065), vec3(.5, .29, .16), g * .8 + karma(vec2(t, 3.)) * .3) * mix(.35, 1., cizgi); mal = .45 + g * .2;
+  }
+  if (uTur == 3) { // Boğaz'ın suyu
+    vec2 q = vP.xz * 7.; float t = uAn, e = .12;
+    #define DALGA(a) (bulanik((a) + vec2(t * .8, t * .3)) + .6 * bulanik((a) * 2.1 - vec2(t * .7, -t * .5)))
+    float h = DALGA(q), hx = DALGA(q + vec2(e, 0)), hz = DALGA(q + vec2(0, e));
+    N = normalize(vec3((h - hx) * uDalga, 1., (h - hz) * uDalga));
+    renk = mix(vec3(.05, .3, .46), vec3(.16, .56, .68), h * .6) + vec3(.55) * smoothstep(1.24, 1.42, h) * min(1., uDalga); mal = .16;
   }
   renk = pow(renk, vec3(2.2));
   float p = clamp(mal, .06, 1.), a = p * p, nl = max(dot(N, L), 0.), nv = max(dot(N, V), .001), nh = max(dot(N, H), 0.), vh = max(dot(V, H), 0.);
@@ -201,12 +208,7 @@ export function sahne3Kur(s) {
     c.strokeStyle = '#e9bd55'; c.lineWidth = 7; yuvarlak(x + 22, y + 22, w - 44, h - 44, 30); c.stroke();
     c.lineWidth = 2.5; yuvarlak(x + 36, y + 36, w - 72, h - 72, 22); c.stroke();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const kapak = resim('ana-sahne');
-    if (kapak) {
-      const kw = w * 0.84, kh = h * 0.34, kx = x + (w - kw) / 2, ky = y + h * 0.35, tam = (kw * kapak.naturalHeight) / kapak.naturalWidth;
-      c.save(); yuvarlak(kx, ky, kw, kh, 26); c.clip(); c.drawImage(kapak, kx, ky - Math.max(0, tam - kh) * 0.72, kw, Math.max(tam, kh)); c.restore();
-      c.lineWidth = 8; c.strokeStyle = '#e9bd55'; yuvarlak(kx, ky, kw, kh, 26); c.stroke();
-    }
+
     const t = c.createLinearGradient(0, y + h * 0.725, 0, y + h * 0.805);
     t.addColorStop(0, '#ffeeb8'); t.addColorStop(1, '#dfa235');
     c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 14; c.shadowOffsetY = 6; c.fillStyle = t;
@@ -263,6 +265,8 @@ export function sahne3Kur(s) {
   const taslar = Array.from({ length: s.oyuncular }, (_, i) => ({ tas: null, renk: renkler[i], x: 0, y: 0, z: 0, aci: 0, boy: 0.62, ez: 1, gizli: true }));
   const evler = V.kareler.map(() => ({ seviye: 0, buyu: 1 })), secili = new Set();
   const zarlar = [0, 1].map((i) => ({ yer: [i ? 0.5 : -0.55, 0, i ? -2.35 : -2.65], R: null, x: 0, y: 0, z: 0, boy: 0.68 }));
+  const KAR = Array.from({ length: 46 }, () => ({ x: (Math.random() - 0.5) * EN, z: (Math.random() - 0.5) * BOY, f: Math.random(), h: 0.6 + Math.random() * 0.6 }));
+  let havaAd = null, isaretler = [];
   let sirada = -1, vitrin = null, vitrinAci = 0, kosul = [];
   const TERS = { 1: [[0, 0, 1], 0], 6: [[1, 0, 0], Math.PI], 2: [[1, 0, 0], -Math.PI / 2], 5: [[1, 0, 0], Math.PI / 2], 3: [[0, 0, 1], Math.PI / 2], 4: [[0, 0, 1], -Math.PI / 2] };
   function zarYerles(z, deger, yaw) { z.deger = deger; z.son = carp(eksen([0, 1, 0], yaw), eksen(...TERS[deger])); z.R = z.son; [z.x, , z.z] = z.yer; z.y = z.boy / 2; }
@@ -321,12 +325,24 @@ export function sahne3Kur(s) {
     koy(masaAgi, yerlestir(0, -KALIN, 0), null, 2, true); koy(tahtaAgi, yerlestir(0, 0, 0), null, 1);
     for (const [x, z, b] of [[-2.1, -3.72, 1.35], [2.12, -3.7, 1.15], [-2.12, 3.66, 1.1], [2.1, 3.7, 1.35], [-1.72, 3.78, 0.8]]) koy(camAgi(), yerlestir(x, 0, z, x * 3 + z, b));
     koy(desteAgi(), yerlestir(1.72, 0, -2.4, -0.28, 1.05));
+    const an = s.azalt() ? 4 : simdi / 1000, u = (an * 0.035) % 2, yon = u < 1 ? 1 : -1, vx = u < 1 ? -1.8 + u * 3.6 : 1.8 - (u - 1) * 3.6;
+    koy(sehirAgi(), yerlestir(0, 0, 0)); koy(suAgi(), yerlestir(0, SU_Y, 0), null, 3, true);
+    if (havaAd !== 'lodos') koy(vapurcukAgi(), yerlestir(vx, SU_Y - 0.008 + Math.sin(an * 1.7) * 0.004, yon > 0 ? 0 : 0.8, yon > 0 ? 0 : Math.PI, 1.7));
+    for (let q = 0; q < 4; q++) { const a = an * (0.35 + q * 0.06) + q * 1.7, r = 0.7 + q * 0.22; koy(martiAgi(), yerlestir(Math.cos(a) * r - 0.3, 0.75 + q * 0.09 + Math.sin(an + q) * 0.05, Math.sin(a) * r * 0.7 + 0.1, -a, 1.3, 1.3 + Math.sin(an * 7 + q * 2) * 1.1)); }
+    if (!s.azalt()) for (const q of KAR.slice(0, havaAd === 'kar' ? 46 : 14)) { const t = (q.f + an * 0.07 * q.h) % 1; koy(karAgi(), yerlestir(q.x + Math.sin(an * 0.8 + q.f * 9) * 0.16, 2.4 * (1 - t), q.z, 0, havaAd === 'kar' ? 1.35 : 1), null, 0, true); }
+    isaretler.forEach((ad, no) => {
+      if (!ad) return;
+      const [x, z] = merkez(no), sal = Math.sin(an * 2.4 + no);
+      if (ad === 'muhur') koy(muhurAgi(), yerlestir(x, 0, z + 0.12, 0, 1.15));
+      if (ad === 'isik') koy(yildizAgi(), yerlestir(x + 0.33, 0.3 + sal * 0.03, z + 0.02, an * 1.6, 1));
+      if (ad === 'festival') koy(balonAgi(), yerlestir(x + 0.33, 0.01, z + 0.06, sal * 0.25, 0.95));
+    });
     kareler?.forEach((k, no) => {
       const [x, z] = merkez(no), e = evler[no];
       if (k.renk) koy(bayrakAgi(), yerlestir(x + 0.41, 0, z - 0.3, -0.25, 0.86), renkOku(k.renk));
       if (e.seviye) {
         const y = (1 - e.buyu) * 1.7, o = 0.6 + 0.4 * kis(e.buyu * 1.4);
-        if (e.seviye === 3) koy(konakAgi(), yerlestir(x - 0.08, y, z - 0.32, 0, 1.02 * o));
+        if (e.seviye === 3) koy(konakAgi(), yerlestir(x - 0.08, y, z - 0.32, 0, 1.02 * o, 0.8 * o));
         else for (let q = 0; q < e.seviye; q++) koy(evAgi(), yerlestir(x - 0.3 + q * 0.32, q === e.seviye - 1 ? y : 0, z - 0.32, 0, 1.18 * (q === e.seviye - 1 ? o : 1)));
       }
       if (secili.has(no)) koy(cerceveAgi(1.02, DERIN + 0.02), yerlestir(x, 0.004, z), null, 0, true);
@@ -349,6 +365,7 @@ export function sahne3Kur(s) {
     const { u } = ana;
     gl.useProgram(ana.o);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniformMatrix4fv(u.uL, false, isik); gl.uniform3fv(u.uKam, g); gl.uniform3fv(u.uIsik, ISIK); gl.uniform2f(u.uBoy, EN, BOY); gl.uniform1f(u.uParla, 0.35);
+    gl.uniform1f(u.uAn, s.azalt() ? 4 : (performance.now() / 1000) % 600); gl.uniform1f(u.uDalga, havaAd === 'lodos' ? 1.5 : 0.55);
     gl.uniform1i(u.uDoku, 0); gl.uniform1i(u.uGolge, 1);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, golgeDoku); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, doku);
     for (const o of l) { const k = agAl(o.ag); gl.uniform1i(u.uTur, o.tur); gl.uniformMatrix4fv(u.uM, false, o.M); gl.uniform3fv(u.uTint, o.tint ?? [1, 1, 1]); gl.bindVertexArray(k.vao); gl.drawElements(gl.TRIANGLES, k.n, gl.UNSIGNED_INT, 0); }
@@ -427,8 +444,10 @@ export function sahne3Kur(s) {
         if (k.seviye > e.seviye) { e.buyu = 0; canlandir(520, (t) => { e.buyu = t < 0.62 ? (t / 0.62) ** 2 : 1 - Math.abs(Math.sin(((t - 0.62) / 0.38) * Math.PI)) * 0.1 * (1 - t); }); }
         e.seviye = k.seviye;
       });
+      isaretler = l.map((k) => k.isaret ?? null);
       yuzCiz();
     },
+    hava(ad) { if (havaAd !== ad) { havaAd = ad; iste(); } },
     sec(l) { secili.clear(); l.forEach((q) => secili.add(q)); iste(); },
     siradaki(i) { sirada = i; iste(); },
     tasVer(i, tas) { if (taslar[i].tas === tas) return; taslar[i].tas = tas; if (tas !== null) tasIste(tas).then(iste); },
@@ -461,7 +480,7 @@ export function sahne3Kur(s) {
     izle(i) { if (i !== null) { izlenen = i; hedef.takip = 1; } else hedef.takip = 0; iste(); },
     zarAt(yuzler, ms) {
       zarlar.forEach((z, i) => {
-        const yaw = (Math.random() - 0.5) * 1.1, bas = [ara(-1.8, 1.8, Math.random()), 2.8, 4.2], ek = birim([Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5]), hiz = 13 + Math.random() * 6;
+        const yaw = (Math.random() - 0.5) * 1.1, bas = [i ? 4.4 : 3.6, 2.6, -1.9 - Math.random() * 0.8], ek = birim([Math.random() - 0.5, Math.random() * 0.4, Math.random() - 0.5]), hiz = 13 + Math.random() * 6;
         z.deger = yuzler[i]; z.son = carp(eksen([0, 1, 0], yaw), eksen(...TERS[yuzler[i]]));
         const yer = [z.yer[0] + (Math.random() - 0.5) * 0.2, z.yer[2] + (Math.random() - 0.5) * 0.2];
         canlandir(ms - 120, (t) => {

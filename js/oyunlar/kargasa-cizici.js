@@ -279,7 +279,7 @@ export function ciziciKur(tuval) {
       if (kapali || kayip || !(sabit || tuval.isConnected) || !boyut()) return false;
       kare = k;
       for (const a of aglar.values()) a.adet = a.golgeli = 0;
-      VP = carp(perspektif(k.fov ?? 0.8, G / Y, 0.3, 120), bak(k.goz, k.hedef));
+      VP = carp(perspektif(k.fov ?? 0.8, G / Y, 0.3, 190), bak(k.goz, k.hedef));
       duzlem = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1]].map(([m, isr]) => { const p = [0, 1, 2, 3].map((q) => VP[3 + q * 4] + isr * VP[m + q * 4]), u = Math.hypot(p[0], p[1], p[2]); return p.map((q) => q / u); });
       const { x = 0, z = 0, r = 8 } = k.golge ?? {};
       L = carp(orto(r, 1, 60), bak([x + ISIK[0] * 28, ISIK[1] * 28, z + ISIK[2] * 28], [x, 0, z], [0, 0, -1]));
