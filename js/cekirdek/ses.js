@@ -401,6 +401,7 @@ export function ortam(ad) {
   ortamTazele();
 }
 export const ortamda = () => istenenOrtam;
+export const seslimi = () => acik;
 
 // Kulak düzeyi eğrisel duyar; 70 olağan düzeydir, 100 onun iki katına yakındır.
 const guce = (x) => (Math.min(100, Math.max(0, Number.isFinite(x) ? x : 70)) / 70) ** 1.7;
