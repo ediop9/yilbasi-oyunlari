@@ -70,10 +70,10 @@ function sira(g, b) {
   return kararli(b, a, () => {
     const d = dusun(g, b);
     const [bir, iki] = d.aday;
-    const kalan = g.sinir - g.turNo;
+
     const emin = bir.p - (iki ? iki.p : 0);
     const soru = soruSec(d, b);
-    const yeter = bir.p >= 0.62 || (emin > 0.3 && bir.p > 0.45) || (kalan <= 1 && bir.p > 0.2) || (g.turNo >= 9 && bir.p > 0.33);
+    const yeter = bir.p >= 0.62 || (emin > 0.3 && bir.p > 0.45) || (g.turNo >= 9 && bir.p > 0.33);
     if (!soru || yeter) return hamle({ tip: 'tahmin', metin: bir.kart }, 2600 + b.rastgele() * 2600);
     return hamle({ tip: 'soruYaz', metin: soru.soru }, 2400 + b.rastgele() * 2800);
   });
