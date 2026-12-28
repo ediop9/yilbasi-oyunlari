@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+<defs>
+<linearGradient id="kapak-adam-asmaca-gece" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a45"/><stop offset="1" stop-color="#2b3f86"/></linearGradient>
+<linearGradient id="kapak-adam-asmaca-masa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5683a"/><stop offset="1" stop-color="#5d3319"/></linearGradient>
+<linearGradient id="kapak-adam-asmaca-kutu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfccc3"/></linearGradient>
+<linearGradient id="kapak-adam-asmaca-goz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c9a93"/><stop offset=".5" stop-color="#e4e2dc"/></linearGradient>
+<linearGradient id="kapak-adam-asmaca-var" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fdca9"/><stop offset="1" stop-color="#3f9f66"/></linearGradient>
+<linearGradient id="kapak-adam-asmaca-yok" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e88d8d"/><stop offset="1" stop-color="#c4555b"/></linearGradient>
+</defs>
+<rect width="400" height="300" fill="url(#kapak-adam-asmaca-gece)"/>
+<g fill="#fff"><circle cx="30" cy="38" r="2"/><circle cx="205" cy="24" r="1.600"/><circle cx="268" cy="44" r="2.200"/><circle cx="338" cy="22" r="1.600"/><circle cx="378" cy="62" r="2"/><circle cx="24" cy="120" r="1.600"/><circle cx="226" cy="74" r="1.400"/></g>
+<rect y="236" width="400" height="64" fill="url(#kapak-adam-asmaca-masa)"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22 240H118M44 238V34M36 36H132M44 74L82 36" stroke="#d09a60" stroke-width="10"/>
+<path d="M118 38V66" stroke="#f2dfb2" stroke-width="4"/>
+<path d="M108 136Q92 146 88 164M128 136Q144 146 148 164" stroke="#2f8cd8" stroke-width="10"/>
+<path d="M112 172L106 208M124 172L130 208" stroke="#33406e" stroke-width="11"/>
+<path d="M107 212H96M129 212H140" stroke="#3b2416" stroke-width="10"/>
+</g>
+<rect x="100" y="124" width="36" height="52" rx="14" fill="#2f8cd8"/><path d="M101 144H135M101 155H135" stroke="#fff" stroke-width="4"/>
+<circle cx="118" cy="92" r="24" fill="#f0bd94"/><path d="M93 84Q114 46 143 80L156 104Q146 96 138 82Z" fill="#e0393f"/><path d="M94 86Q118 72 142 86" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="156" cy="106" r="7" fill="#fff"/>
+<circle cx="110" cy="97" r="3" fill="#2a1710"/><circle cx="127" cy="97" r="3" fill="#2a1710"/><path d="M110 108Q118 103 127 108" fill="none" stroke="#2a1710" stroke-width="3" stroke-linecap="round"/>
+<path d="M103 126Q118 136 134 126" fill="none" stroke="#ffcf5c" stroke-width="9" stroke-linecap="round"/>
+<path d="M176 268L186 92H372L386 268Z" fill="#000" opacity=".35" transform="translate(4 10)"/>
+<path d="M176 262L186 92Q187 84 195 84H363Q371 84 372 92L386 262Q386 272 376 272H186Q176 272 176 262Z" fill="url(#kapak-adam-asmaca-kutu)"/>
+<g fill="url(#kapak-adam-asmaca-goz)"><rect x="196" y="96" width="38" height="44" rx="5"/><rect x="284" y="96" width="38" height="44" rx="5"/><rect x="328" y="96" width="38" height="44" rx="5"/><rect x="194" y="154" width="40" height="44" rx="5"/><rect x="239" y="154" width="40" height="44" rx="5"/><rect x="329" y="154" width="40" height="44" rx="5"/><rect x="238" y="212" width="42" height="46" rx="5"/><rect x="284" y="212" width="42" height="46" rx="5"/></g>
+<g fill="#fff" stroke="#b9b6ad"><path d="M196 138H234L237 148H193Z"/><path d="M284 138H322L325 148H281Z"/><path d="M328 138H366L369 148H325Z"/><path d="M194 196H234L237 206H191Z"/><path d="M239 196H279L282 206H236Z"/><path d="M329 196H369L372 206H326Z"/><path d="M238 256H280L283 266H235Z"/><path d="M284 256H326L329 266H281Z"/></g>
+<rect x="240" y="96" width="38" height="48" rx="5" fill="url(#kapak-adam-asmaca-yok)"/><rect x="284" y="154" width="40" height="48" rx="5" fill="url(#kapak-adam-asmaca-var)"/><rect x="191" y="212" width="42" height="50" rx="5" fill="url(#kapak-adam-asmaca-var)"/><rect x="330" y="212" width="42" height="50" rx="5" fill="url(#kapak-adam-asmaca-yok)"/>
+<g font-family="Verdana,Arial,sans-serif" font-weight="700" font-size="28" text-anchor="middle" fill="#15161c"><text x="215" y="129">A</text><text x="303" y="129">C</text><text x="347" y="129">Ç</text><text x="214" y="187">D</text><text x="259" y="187">E</text><text x="349" y="187">G</text><text x="259" y="246">I</text><text x="305" y="246">İ</text><g fill="#fff"><text x="259" y="131">B</text><text x="304" y="189">F</text><text x="212" y="248">H</text><text x="351" y="248">J</text></g></g>
+</svg>
