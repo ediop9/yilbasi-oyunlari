@@ -53,7 +53,7 @@ export const GIZLILIK = [
   'Telefonlarınız iki genel mesaj sunucusu (HiveMQ ve EMQX) üzerinden konuşur. Her mesaj telefonda şifrelenir; sunucular ve aynı sunucuyu izleyen başkaları adları, oyunu ve yanıtları okuyamaz.',
   'Her oyuncu ile odayı kuran arasında ayrı bir anahtar vardır; odadaki başka bir oyuncu senin kartlarını ya da yanıtlarını çözemez.',
   'Sunucular IP adresini, bağlantı zamanını ve şifreli mesajların yaklaşık boyunu görebilir. Kodu bilen kişi kapını çalabilir ama kurucu “Al” demeden içeri giremez. Kodu ve bağlantıyı yalnız oynayacağın kişilere ver; gece bitince odayı kapatırsan kod da geçersiz olur.',
-  'Odayı kuranın telefonunda oyunun gizli bilgileri (örneğin diğer oyuncuların zarları) teknik olarak bulunur; ekranda gösterilmez. Amiral Battı’da gemi yerleri oyun bitene kadar yalnız kendi telefonunuzdadır.',
+  'Odayı kuranın telefonunda oyunun gizli bilgileri (örneğin diğer oyuncuların zarları) teknik olarak bulunur; ekranda gösterilmez. Üç ve daha çok kişiyseniz, kurucu koparsa oyun sürsün diye odadaki bir telefon daha bu bilgilerin şifreli kanaldan gelen kopyasını tutar. Amiral Battı’da gemi yerleri oyun bitene kadar yalnız kendi telefonunuzdadır.',
   'Sesli konuşma isteğe bağlıdır: mikrofon yalnız “Konuşmaya Katıl” deyince açılır, ayrılınca kapanır. Konuşmadakiler birbirinin mikrofonunu kapatabilir; kendi kapattığın mikrofon ise sana sorulmadan açılmaz. Ses kaydedilmez; telefondan telefona doğrudan ve şifreli gider. Doğrudan bağlanamazsa oyun iletileri gibi, yalnız odadakilerin çözebildiği şifreli paketlerle aynı genel ileti sunucularından geçer. Doğrudan bağlantı için konuşmaya katılanların telefonları birbirinin IP adresini, adres bulmaya yarayan Google ve Cloudflare sunucuları da seninkini görür.',
   'Adınız, skorlar ve süren oyun yalnız telefonlarınızda saklanır. Kamera, konum ve rehber izni istenmez; reklam ve izleme yoktur.',
 ];
@@ -123,7 +123,7 @@ export function davet(s) {
     e('h1', { sinif: 'baslik', metin: 'Oyuncuları çağır' }),
     istekKarti(s), kodKarti(s), s.istekler.length ? null : dugme('🤖 Beklerken Botla Oyna', s.botEkle, 'genis'),
     s.istekler.length ? null : e('p', { sinif: 'soluk nabiz', metin: 'Biri kapıyı çalınca burada göreceksin…' }),
-    e('p', { sinif: 'soluk kucuk', metin: 'Oyun boyunca bu telefon açık kalmalı; odayı o yönetiyor.' }),
+    e('p', { sinif: 'soluk kucuk', metin: 'Oyun boyunca bu telefon açık kalmalı; odayı o yönetiyor. Üç ve daha çok kişiyseniz, koparsan oda başka bir oyuncuya geçer.' }),
     e('button', { type: 'button', sinif: 'baglanti', metin: 'Odayı kapat', tikla: s.kapat }));
 }
 
@@ -272,10 +272,10 @@ export function lobi({ g, kurucu, oyun: o, botVar, ayarla, basla, geri, karistir
 // Maçta bağlantısı kopan koltuklar için kart; kurucu onsuz sürdürebilir.
 export function kopanlar({ g, kurucu, onsuz }) {
   const { mac } = g;
-  const l = mac.bitti ? [] : mac.adlar.map((ad, i) => ({ ad, i })).filter(({ i }) => i !== 0 && i !== mac.ben && !mac.bagli[i] && !mac.ayrilan.includes(i));
+  const l = mac.bitti ? [] : mac.adlar.map((ad, i) => ({ ad, i })).filter(({ i }) => mac.koltuklar[i] !== g.kisiler[0].pid && i !== mac.ben && !mac.bagli[i] && !mac.ayrilan.includes(i));
   if (!l.length) return null;
   return e('div', { sinif: 'kart kopanlar' }, l.map(({ ad, i }) => e('div', { sinif: 'satir' },
-    e('p', { metin: `${ad} bağlantısını kaybetti, bekleniyor…` }),
+    e('p', { metin: `${ad} bağlantısını kaybetti, bekleniyor… 30 dakika dönmezse yeri kendiliğinden boşalır.` }),
     kurucu ? dugme('Onsuz Devam Et', async () => {
       if (await onayla(`${ad} bu maçtan çıkarılsın mı?`, 'Çıkar')) onsuz(mac.koltuklar[i]);
     }, 'kucuk-dugme') : null)));
@@ -342,7 +342,7 @@ export function ayarPenceresi(s) {
     dugme('Gizlilik Notu', gizlilikAc, 'genis'),
     dugme('Fotoğraf Kaynakları', fotoKaynakAc, 'genis'),
     dugme(s.kurucu ? 'Odayı Kapat' : 'Odadan Ayrıl', async () => {
-      if (await onayla(s.kurucu ? 'Oda kapansın mı? Bu kod bir daha çalışmaz, süren oyun ve skor silinir.' : 'Odadan ayrılmak istiyor musun?', s.kurucu ? 'Odayı Kapat' : 'Ayrıl')) { kapat(); s.odaKapat(); }
+      if (await onayla(s.kurucu ? 'Oda kapansın mı? Bu kod bir daha çalışmaz, süren oyun ve skor herkes için silinir. Üç ve daha çok kişiyseniz ve ötekiler oynamayı sürdürecekse bunun yerine uygulamayı kapatman yeter.' : 'Odadan ayrılmak istiyor musun?', s.kurucu ? 'Odayı Kapat' : 'Ayrıl')) { kapat(); s.odaKapat(); }
     }, 'genis dugme-tehlike'),
     dugme('Tüm Verileri Sil', async () => {
       if (await silSor(s.hepsiniSil)) kapat();

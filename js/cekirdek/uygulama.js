@@ -1,6 +1,6 @@
 // Başlangıç: ayarlar, ekran geçişleri, oyun modüllerini çalıştırma.
 import { kodUret, davetCoz, kimlik, izUret } from './kripto.js';
-import { Oda, depoKur, adDuzelt } from './oda.js';
+import { Oda, depoKur, adDuzelt, odaVerisiSil } from './oda.js';
 import { oyunlariYukle, efektYukle } from './oyunlar.js';
 import { sunucuCokert } from './ag.js';
 import { Konusma } from './konusma.js';
@@ -83,11 +83,39 @@ function odaAc(rol, kod, iz = null, botla = false) {
   ekran = '';
   kilitAl();
   if (!history.state?.yo) history.pushState({ yo: 1 }, '');
-  const o = oda = new Oda({ rol, kod, iz, ad: ayar.ad, cihaz: cihaz(), depo, oyunlar, yerel, ...taklit, degisti, bitti: odaBitti, anlik: anlikGeldi, konus: (pid, x) => konusma?.gelen(pid, x) });
+  const o = oda = new Oda({ rol, kod, iz, ad: ayar.ad, cihaz: cihaz(), depo, oyunlar, yerel, ...taklit, degisti, gecis: odaGecti, bitti: odaBitti, anlik: anlikGeldi, konus: (pid, x) => konusma?.gelen(pid, x) });
   konusmaKur(o);
   if (botla) oda.botEkle();
   oda.baslat().then(ciz, h => { console.error(h); hata('Bu tarayıcı güvenli bağlantıyı kuramadı. Güncel Chrome ile dene.'); });
   ciz();
+}
+
+// Kurucu koptu ya da geri döndü: aynı oda bu telefonda başka rolle sürer. Maç ekranı ve sesli konuşma kesilmez.
+function odaGecti(yeni, neden) {
+  oda = yeni;
+  if (!calisan) ekran = '';
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  degisti(neden);
+  ar.bildir(neden === 'devraldi' ? '👑 Kurucu koptu, odayı artık senin telefonun yönetiyor. Uygulamayı açık tut.' : `Sen yokken oyun sürdü. Odayı şimdi ${yeni.g.kisiler[0].ad} yönetiyor.`);
+}
+
+// ---- Bayat oda ----
+// Oda yalnız telefonlarda durur. Saatlerdir kimsenin olmadığı oda kendiliğinden kapanır; yarım maç varsa önce sorulur.
+const BAYAT = 3 * 3600000;
+const bayatYazi = 'Saatlerdir boş duran eski oda kapatıldı.';
+const bayatSor = sure => ar.onayla(`Son odan ${Math.floor(sure / 3600000)} saattir boş ama yarım kalmış bir oyun var. O oda kapatılıp yeni baştan başlansın mı?`, 'Yeni Başla', 'Oyuna Devam Et');
+let gizlendi = 0;
+async function bayatBak(sure, yarim) {
+  const o = oda;
+  if (!o || sure < BAYAT || konusma?.icinde) return;
+  // Misafirin arkadaşları hâlâ oynuyor olabilir: önce kurucuya ulaşmaya çalışılır.
+  if (o.rol === 1) {
+    await new Promise(t => setTimeout(t, 45000));
+    if (o !== oda || o.bagli || document.hidden) return;
+  }
+  if (yarim && !await bayatSor(sure) || o !== oda || (o.rol === 1 && o.bagli)) return;
+  await odayiKapat();
+  ar.bildir(bayatYazi);
 }
 
 const BITIS = {
@@ -171,10 +199,10 @@ function konusmaKur(o) {
   if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) return;
   const eski = depo.al('sessiz');
   konusma = new Konusma({
-    buz: yerel ? [] : BUZ, ben: () => o.g?.benPid ?? '', kisiler: () => (o.g?.kisiler ?? []).filter(x => !x.bot).map(x => x.pid),
-    yolla: (hedef, x) => o.konusYolla(hedef, x), degisti: konusCiz,
-    katildi: pid => ar.bildir(`🎙️ ${o.g.kisiler.find(x => x.pid === pid)?.ad} sesli konuşmada`),
-    uzaktan: (ne, pid) => mikUzaktan(ne, o.g?.kisiler.find(x => x.pid === pid)?.ad ?? 'Bir oyuncu'),
+    buz: yerel ? [] : BUZ, ben: () => oda?.g?.benPid ?? '', kisiler: () => (oda?.g?.kisiler ?? []).filter(x => !x.bot).map(x => x.pid),
+    yolla: (hedef, x) => oda?.konusYolla(hedef, x), degisti: konusCiz,
+    katildi: pid => ar.bildir(`🎙️ ${oda?.g?.kisiler.find(x => x.pid === pid)?.ad} sesli konuşmada`),
+    uzaktan: (ne, pid) => mikUzaktan(ne, oda?.g?.kisiler.find(x => x.pid === pid)?.ad ?? 'Bir oyuncu'),
     sessizler: eski?.kod === o.kod && Array.isArray(eski.l) ? eski.l : [], sakla: l => depo.koy('sessiz', { kod: o.kod, l }),
     kulaklik: depo.al('kulaklik') ?? null, kulaklikSakla: x => depo.koy('kulaklik', x),
     duzey: Math.min(2, Math.max(0, Number(depo.al('konusmaSesi') ?? 1) || 0)), duzeySakla: x => depo.koy('konusmaSesi', x),
@@ -224,6 +252,8 @@ function degisti(neden) {
     sonIstek = performance.now();
     ar.bildir(`🚪 ${oda.istekler.at(-1).ad} katılmak istiyor`); titret([30]); }
   if (neden === 'botDolu') ar.bildir('Oda dolu ve botlar oynuyor. Yeni oyuncu için bir botu çıkar.');
+  if (neden === 'yeniKurucu') ar.bildir(`👑 Kurucu koptu, odayı artık ${oda.g.kisiler[0].ad} yönetiyor. Oyun sürüyor.`);
+  if (neden === 'dustu') ar.bildir(`${oda.dusen} uzun süre dönmedi, yeri boşaldı. Aynı odaya dönerse kendiliğinden girer.`);
   if (neden === 'botBozuk') ar.bildir('Bot takıldı; bu oyunda bot kapatıldı.');
   if (neden === 'surum' && oda.rol === 0 && performance.now() - sonSurum > 10000) {
     sonSurum = performance.now();
@@ -329,8 +359,9 @@ function ciz() {
       return;
     }
     const onay = oda.evre === 'bekliyor';
-    gec('bekle:' + onay, () => ar.bekleme({
-      metin: onay ? 'Kapıyı çaldın! Kurucunun seni içeri almasını bekliyorsun…' : 'Odaya bağlanılıyor… Kurucunun telefonunda uygulama açık olmalı.',
+    gec('bekle:' + onay + !!oda.uzadi, () => ar.bekleme({
+      metin: onay ? 'Kapıyı çaldın! Kurucunun seni içeri almasını bekliyorsun…'
+        : oda.uzadi ? 'Kurucuya ulaşılamıyor. Uygulaması kapalı ya da oda kapanmış olabilir. Açınca kendiliğinden bağlanırsın; oda kapandıysa Vazgeç’e basıp yeni kodla katıl.' : 'Odaya bağlanılıyor… Kurucunun telefonunda uygulama açık olmalı.',
       dugmeler: [dugme('Vazgeç', odayiKapat, 'genis')],
     }));
     return;
@@ -339,7 +370,7 @@ function ciz() {
   if (g.sahne === 'mac' && g.mac.ben >= 0) { macCiz(g, kurucu, kapida); return; }
   oyunuBirak();
   if (g.sahne === 'mac') {
-    gec('izle:' + g.mac.macId + g.mac.bitti, () => ar.bekleme({ metin: g.mac.bitti ? 'Maç bitti, yeni oyun bekleniyor…' : 'Şu an bir maç sürüyor. Bitince sen de katılacaksın.', dugmeler: [dugme('Oda', odaPenceresi, 'genis')] }));
+    gec('izle:' + g.mac.macId + g.mac.bitti + kurucu, () => ar.bekleme({ metin: g.mac.bitti ? 'Maç bitti, yeni oyun bekleniyor…' : 'Şu an bir maç sürüyor. Bitince sen de katılacaksın.', dugmeler: [dugme('Oda', odaPenceresi, 'genis'), kurucu ? dugme('Oyunu Bitir', async () => { if (oda?.g?.mac?.bitti || await ar.onayla('Maç sayılmadan bitsin mi?', 'Bitir')) cek({ tip: 'menu' }); }, 'genis') : null] }));
   } else if (g.sahne === 'lobi' && oyunlar.has(g.oyun)) {
     gec('lobi:' + g.surum, () => ar.lobi({
       g, kurucu, oyun: oyunlar.get(g.oyun).oyun, botVar: !!oyunlar.get(g.oyun).bot, ayarla: (id, deger) => cek({ tip: 'ayar', id, deger }),
@@ -459,6 +490,7 @@ function apiKur(g, oto = false) {
   return {
     ben, adlar, ayrilan, oyuncuSayisi: adlar.length, efekt, titret, alindi: o.alindi,
     get bagli() { return gecerli() ? o.g.mac.bagli : g.mac.bagli; },
+    get yoneten() { const x = gecerli() ? o.g : g; return x.mac.koltuklar.indexOf(x.kisiler[0].pid); },   // odayı yöneten koltuk; kurucu koparsa değişir
     get cevrimici() { return o.bagli; },            // bu telefonun kendi bağlantısı
     // kilitleme: false -> onay beklerken arayüz kilitlenmez; bu hamleler gönderildikleri sırayla işlenir.
     hamle: (h, { kilitleme = true } = {}) => gecerli() && o.hamle(h, { oto, sirali: !kilitleme }),
@@ -486,7 +518,7 @@ function seritCiz() {
   else seritYaz();
 }
 function seritYaz() {
-  const yazi = oda.rol === 1 && (!oda.ag || oda.ag.acik()) ? 'Bağlantı bekleniyor… Kurucunun telefonuna ulaşılamıyor.' : 'Bağlantı bekleniyor… İnternetini denetle.';
+  const yazi = oda.rol === 1 && (!oda.ag || oda.ag.acik()) ? (oda.kayit.yedek ? 'Kurucuya ulaşılamıyor… Dönmezse oda birazdan başka bir oyuncuya geçer.' : 'Bağlantı bekleniyor… Kurucunun telefonuna ulaşılamıyor.') : 'Bağlantı bekleniyor… İnternetini denetle.';
   if (serit.textContent !== yazi) serit.textContent = yazi;
   serit.hidden = false;
 }
@@ -580,8 +612,11 @@ async function uykuAl() {
 function uykuBirak() { uyku?.release().catch(() => {}); uyku = null; }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { oda?.pagehide(); return; }
+  if (document.hidden) { gizlendi = Date.now(); oda?.pagehide(); return; }
   oda?.uyandir();
+  const m = oda?.g?.mac;
+  if (gizlendi) bayatBak(Date.now() - gizlendi, !!m && !m.bitti);
+  gizlendi = 0;
   surumeBak();
   if (calisan) uykuAl();
 });
@@ -605,7 +640,7 @@ const gecSor = () => ar.onayla('Şimdiki odadan çıkıp davet edildiğin odaya 
 // (elle yazılan kod, onay beklerken) bağlantı zaten daha güvenilirdir; soru gerekmez.
 async function kurucuSor(kayit, iz) {
   const bilinen = kayit.kurucu ? await izUret(kayit.kurucu) : kayit.iz;
-  return !bilinen || bilinen === iz
+  return !bilinen || bilinen === iz || kayit.eskiIz?.includes(iz)
     || ar.onayla('Bu bağlantı aynı kodu taşıyor ama başka bir kurucunun odasına götürüyor. Şimdiki odadan çıkıp ona geçilsin mi? Bağlantıyı gönderene güvenmiyorsan odada kal.', 'Geç', 'Odada Kal');
 }
 let basladi = false;
@@ -642,17 +677,26 @@ addEventListener('hashchange', async () => {
   hareketUygula();
   const k = depo.al('oda');
   const gecerli = k && (k.rol === 0 || k.rol === 1) && typeof k.kod === 'string' && davetCoz(k.kod)?.kod === k.kod;
+  const son = depo.al('sonCanli'), bosSure = gecerli && Number.isFinite(son?.an) ? Date.now() - son.an : 0, bayat = bosSure > BAYAT;
   // Soru ekrandayken başka bir bağlantı açılırsa yanıt ona sayılmaz, yeniden bakılır.
   let d, don;
   do {
     d = davet;
     if (!gecerli) don = null;
-    else if (!d) don = {};
+    else if (!d) don = bayat && k.rol === 0 && (!son.mac || await bayatSor(bosSure)) ? null : {};
+    else if (d.kod !== k.kod && bayat && !son.mac) don = null;
     else if (d.kod !== k.kod) don = await gecSor() ? null : {};
     else don = !d.iz || k.rol === 0 || await kurucuSor(k, d.iz) ? { iz: d.iz } : {};
   } while (davet !== d);
   basladi = true;
-  if (don) odaAc(k.rol, k.kod, don.iz ?? null);
-  else ciz();
+  if (don) {
+    odaAc(k.rol, k.kod, don.iz ?? null);
+    if (k.rol === 1 && !d) bayatBak(bosSure, !!son?.mac);
+  }
+  else {
+    if (gecerli) odaVerisiSil(depo);
+    ciz();
+    if (bayat && !davet) ar.bildir(bayatYazi);
+  }
   surumKur().catch(h => console.info('Çevrim dışı kopya kurulamadı', h));
 })().catch(h => { console.error(h); hata('Uygulama açılamadı.', 'Yenile', () => location.reload()); });
