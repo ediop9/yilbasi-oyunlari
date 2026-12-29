@@ -1,5 +1,5 @@
 // Oyun listesi ve yükleyici. Dosyası ya da verisi yüklenemeyen oyun menüde görünmez.
-export const KIMLIKLER = ['tombala', 'adam-asmaca', 'kargasa', 'ben-kimim', 'yasak-kelime', 'amiral-batti', 'emlak', 'yalanci-zar',
+export const KIMLIKLER = ['timsah', 'carkifelek', 'bilgi-carki', 'tombala', 'adam-asmaca', 'kargasa', 'ben-kimim', 'yasak-kelime', 'amiral-batti', 'emlak', 'yalanci-zar',
   'gizli-teklif', 'simsek-duello', 'beni-taniyor-musun', 'ayni-frekans',
   'uydur-bakalim', 'harf-firtinasi', 'ciz-tahmin'];
 

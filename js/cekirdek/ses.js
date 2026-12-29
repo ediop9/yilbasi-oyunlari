@@ -111,6 +111,9 @@ const boru = (k, c, f, t, sure, guc = 0.22) => {
 const TARIF = {
   // Arayüz
   dugme: [0.08, 0.16, (k, c) => { ton(k, c, { f: [620, 380], sure: 0.045, atak: 0.001, guc: 0.5 }); gur(k, c, { f: 2600, suz: 'bandpass', sure: 0.02, atak: 0.001, guc: 0.25 }); }],
+  citcit: [0.06, 0.4, (k, c) => { gur(k, c, { f: 2600, suz: 'bandpass', q: 2.5, sure: 0.025, atak: 0.001, guc: 1 }); ton(k, c, { f: [820, 520], tip: 'triangle', sure: 0.035, atak: 0.001, guc: 0.6 }); }],
+  disBas: [0.4, 0.5, (k, c) => { ton(k, c, { f: [520, 240], tip: 'triangle', sure: 0.07, atak: 0.001, guc: 0.8 }); gur(k, c, { f: 2400, suz: 'bandpass', q: 2, sure: 0.03, atak: 0.001, guc: 0.8 }); for (let i = 0; i < 4; i++) gur(k, c, { f: 1500 + i * 260, suz: 'bandpass', q: 4, t: 0.09 + i * 0.055, sure: 0.022, atak: 0.001, guc: 0.45 }); }],
+  cene: [0.9, 0.9, (k, c) => { const y = yankili(k, c, 0.3, 0.4); gur(k, c, { f: [500, 3200], suz: 'bandpass', q: 1, sure: 0.07, atak: 0.05, guc: 0.4 }); for (const t of [0.07, 0.13]) { const g = t < 0.1 ? 1 : 0.45; tahta(k, y, t, g); gur(k, y, { f: 2100, suz: 'bandpass', q: 0.8, t, sure: 0.07, atak: 0.001, guc: g }); ton(k, y, { f: [210, 60], t, sure: 0.22, atak: 0.001, guc: g }); } }],
   tik: [0.08, 0.22, (k, c) => { ton(k, c, { f: 1250, tip: 'triangle', sure: 0.05, atak: 0.001 }); }],
   sayim: [0.3, 0.35, (k, c) => { ton(k, c, { f: 660, tip: 'triangle', sure: 0.24 }); ton(k, c, { f: 1320, sure: 0.12, guc: 0.2 }); }],
   sira: [0.8, 0.32, (k, c) => cinla(k, c, [784, 1175], { aralik: 0.12, sure: 0.55 })],
@@ -276,7 +279,7 @@ const TARIF = {
   }],
 };
 // Telefon hoparlörü derin sesi veremez; bu sesler doyurulur ki orta tonları da dolgun çıksın.
-const DOYUR = { top: 4, uzakTop: 3, patlama: 5, batma: 4, su: 3, damga: 3, zar: 3, adim: 2.5, konma: 3, devril: 2.5, kalk: 2, ejder: 5, devKukre: 3, devVur: 4, davul: 2.5, makineli: 3, ucakVur: 3.5, sapla: 3, yumruk: 2.5 };
+const DOYUR = { cene: 4, top: 4, uzakTop: 3, patlama: 5, batma: 4, su: 3, damga: 3, zar: 3, adim: 2.5, konma: 3, devril: 2.5, kalk: 2, ejder: 5, devKukre: 3, devVur: 4, davul: 2.5, makineli: 3, ucakVur: 3.5, sapla: 3, yumruk: 2.5 };
 const DONGU = new Set(['deniz']), SAVAS = ['top', 'islik', 'su', 'patlama', 'batma', 'sonar', 'alarm', 'demir', 'duduk', 'can', 'uzakTop', 'deniz', 'gicirti'];
 
 // Sesi hesaplar, tepe düzeyini tarife göre ayarlar.

@@ -1,2 +1,2 @@
 // araclar/yayin-hazirla.ps1 yazar.
-export const SURUM = 'b73664bb9797';
+export const SURUM = 'c59d08c86cda';
