@@ -447,7 +447,7 @@ export const KURAL = {
     if (!k || k.cikti || d.asama === 'bitti') return null;
     if (h.tip === 'sec') {
       if (d.asama !== 'sec' || k.kilik !== null || !tamsayi(h.kilik, 0, KILIKLAR.length - 1) || d.kisiler.some((x) => x.kilik === h.kilik)) return null;
-      k.kilik = h.kilik; k.bot = h.bot === true && p !== 0;
+      k.kilik = h.kilik; k.bot = h.bot === true && p !== (ctx.yoneten ?? 0);
       return kalanlar(d).every((q) => d.kisiler[q].kilik !== null) ? turBasla(d, ctx) : d;
     }
     if (h.tip === 'hazir') {
@@ -461,7 +461,7 @@ export const KURAL = {
       const gecerli = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 5000;
       if (d.skor[p] === null) { if (!gecerli(h.skor)) return null; d.skor[p] = h.skor; }
       // Su Savaşı'nda botları kurucunun telefonu oynatır; sonucunu da o bildirir.
-      if (p === 0 && h.botlar && typeof h.botlar === 'object') for (const q of kalanlar(d)) if (d.kisiler[q].bot && d.skor[q] === null && gecerli(h.botlar[q])) d.skor[q] = h.botlar[q];
+      if (p === (ctx.yoneten ?? 0) && h.botlar && typeof h.botlar === 'object') for (const q of kalanlar(d)) if (d.kisiler[q].bot && d.skor[q] === null && gecerli(h.botlar[q])) d.skor[q] = h.botlar[q];
       return hepsi(d, d.skor, ctx) ? miniBitir(d, ctx) : d;
     }
     if (p !== d.kim) return null;

@@ -459,7 +459,7 @@ export function anlatmaMotoru(s) {
     sonDokunus = an;
     const kartNo = g.kartNo + kay;
     if (sonCizim) kartUcur(sonCizim.kok.querySelector('.oy-anlat'), sonuc);
-    if (api.ben !== 0) {
+    if (api.ben !== (api.yoneten ?? 0)) {
       const e = onde || { puan: 0, pas: 0 };
       onde = {
         turNo: g.turNo, kartNo: kartNo + 1, an, pas: e.pas + (sonuc === 'pas' ? 1 : 0),
@@ -467,7 +467,7 @@ export function anlatmaMotoru(s) {
       };
     }
     api.hamle({ tip: 'kartSonuc', turNo: g.turNo, kartNo, sonuc, ...(bilen === undefined ? {} : { bilen }) }, { kilitleme: false });
-    if (api.ben !== 0 && sonCizim) {
+    if (api.ben !== (api.yoneten ?? 0) && sonCizim) {
       ciz(sonCizim.kok, sonCizim.g, sonCizim.api);
       girsin(sonCizim.kok.querySelector('.oy-anlat'), 'sag', 180);
     }
@@ -702,7 +702,7 @@ export function anlatmaMotoru(s) {
           cal('yanlis');
           api.titret(TITRE.yasak);
         } else if (g.rol === 'tahmin') damga('Pas', '', 400);
-        if ((anlatan && api.ben === 0) || g.rol === 'gozcu') girsin(kart, 'sag', 180);
+        if ((anlatan && api.ben === (api.yoneten ?? 0)) || g.rol === 'gozcu') girsin(kart, 'sag', 180);
       } else if (x.tip === 'seri' && tur) damga('Yakıyorsunuz! 🔥', 'oy-altin', 700);
       else if (x.tip === 'sureBitti') {
         damga('Süre doldu!', 'oy-altin', 900);

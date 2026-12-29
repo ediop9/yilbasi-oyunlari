@@ -39,7 +39,7 @@ const HEMEN_MS = 3000;
 export function hazirSil(d) { d.hazir = dizi(d.aktif.length, false); d.hazirAn = null; }
 export function hazirKoy(d, o, h, ctx) {
   if (h.tip === 'hemenGec') {
-    if (o !== 0 || !kalabalik(d) || !d.hazir[0] || ctx.simdi < d.hazirAn + HEMEN_MS) return false;
+    if (o !== (ctx.yoneten ?? 0) || !kalabalik(d) || !d.hazir[o] || ctx.simdi < d.hazirAn + HEMEN_MS) return false;
     d.hazirAn = ctx.simdi - HAZIR_MS;
     return true;
   }
@@ -140,7 +140,7 @@ export function bekleyenler(g, api, yapti) {
 export function hazirDugme(api, g, yazi) {
   if (g.hazir[api.ben]) {
     const bekle = oge('div', 'oy-bekle', bekleyenler(g, api, g.hazir));
-    if (api.ben !== 0 || g.aktif.length < 3) return bekle;
+    if (api.ben !== (api.yoneten ?? 0) || g.aktif.length < 3) return bekle;
     const gec = hamleDugme(api, 'Beklemeden geç', '', { tip: 'hemenGec' });
     gec.hidden = true;
     setTimeout(() => { gec.hidden = false; }, HEMEN_MS + 200);

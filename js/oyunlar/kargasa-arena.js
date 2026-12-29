@@ -27,7 +27,7 @@ export class Arena {
     this.o = this.m.oyuncu(this.dunya, this.ben, n);
     this.t = 0; this.bas = performance.now() + 3000; this.girdi = { x: 0, z: 0, dokun: false, yan: 0, sutun: null }; this.basili = false;
     this.bitisAn = 0; this.bildirildi = false; this.sonIleti = 0; this.giden = []; this.vuranlar = []; this.izler = {}; this.olmus = new Set(); this.bekle = [];
-    this.kurucuBotu = this.m.canli && this.ben === 0;
+    this.kurucuBotu = this.m.canli && this.ben === (api.yoneten ?? 0);
     this.botlar = new Map(); this.uzak = new Map(); this.botSkor = {};
     this.boya = this.renkler.map(M.renkOku);
     g.kisiler.forEach((k, p) => {
@@ -168,8 +168,8 @@ export class Arena {
     const u = this.uzak.get(koltuk);
     if (u && Array.isArray(i.r)) Object.assign(u, { satir: Math.max(0, Math.round(sayi(i.r[0], 12))), sutun: kis(Math.round(sayi(i.r[1], 2)), 0, 2) });
     if (u && Array.isArray(i.y)) Object.assign(u, { ts: Math.max(0, sayi(i.y[0])), hiz: kis(sayi(i.y[1], 60), 0, 30) });
-    const botu = (p) => koltuk === 0 && this.g.kisiler[p]?.bot;
-    if (this.m.canli && koltuk === 0 && Array.isArray(i.b)) for (const b of i.b.slice(0, 5)) if (Array.isArray(b) && botu(b[0])) al(b[0], b[1], b[2], 0, b[3], b[4], b[5], b[6], b[7], b[8]);
+    const botu = (p) => koltuk === (this.api.yoneten ?? 0) && this.g.kisiler[p]?.bot;
+    if (this.m.canli && koltuk === (this.api.yoneten ?? 0) && Array.isArray(i.b)) for (const b of i.b.slice(0, 5)) if (Array.isArray(b) && botu(b[0])) al(b[0], b[1], b[2], 0, b[3], b[4], b[5], b[6], b[7], b[8]);
     if (this.m.canli && Array.isArray(i.a)) for (const a of i.a.slice(0, 4)) if (Array.isArray(a) && (a[4] === koltuk || botu(a[4]))) { this.dunya.toplar.push({ x: sayi(a[0], 8), z: sayi(a[1], 8), a: sayi(a[2], 1), b: sayi(a[3], 1), t: this.t, kim: a[4] }); const k = this.uzak.get(a[4]); if (k) k.atT = this.t; cal('firlat', { guc: 0.35 }); }
     if (this.m.canli && Array.isArray(i.v)) for (const v of i.v.slice(0, 4)) this._isabet(v);
   }

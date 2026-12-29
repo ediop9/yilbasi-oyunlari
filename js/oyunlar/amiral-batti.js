@@ -675,7 +675,7 @@ const modul = {
     if (d.kip !== 'cok' || (d.asama !== 'nisan' && d.asama !== 'cevap')) return null;
     let degisti = false;
     for (const p of ayakta(d)) {
-      if (!ctx.bagli[0] || ctx.bagli[p]) {
+      if (!ctx.bagli[ctx.yoneten ?? 0] || ctx.bagli[p]) {
         if (d.kopuk[p] !== null) { d.kopuk[p] = null; degisti = true; }
         if (d.uzak[p] && ctx.bagli[p] && d.asama === 'nisan') { d.uzak[p] = false; degisti = true; }
       } else if (d.kopuk[p] === null) { d.kopuk[p] = ctx.gercekSaat; degisti = true; }
