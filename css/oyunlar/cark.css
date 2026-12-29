@@ -1,0 +1,20 @@
+/* Ortak çark (js/oyunlar/cark.js) */
+.ck { position: relative; width: min(100%, 43dvh, 400px); aspect-ratio: 1; margin: 14px auto 6px; perspective: 1100px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ck-egik { position: absolute; inset: 0; transform: rotateX(14deg); transform-style: preserve-3d; }
+.ck-egik::before { content: ""; position: absolute; inset: 3% 1% -5%; border-radius: 50%; background: rgb(0 0 0 / .55); filter: blur(16px); }
+.ck-cember { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#8a5a12, #ffe9a3, #c98a1e, #fff2c4, #a86a14, #ffe9a3, #b87912, #fff2c4, #8a5a12); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .35), inset 0 0 14px rgb(60 30 0 / .8); }
+.ck-cember i { position: absolute; width: 3.1%; height: 3.1%; margin: -1.55%; border-radius: 50%; background: #fff6cf; box-shadow: 0 0 7px 2px rgb(255 214 110 / .9); animation: ck-yan 1.1s steps(1) infinite; }
+.ck-cember i.tek { animation-delay: -.55s; }
+.donuyor .ck-cember i { animation-duration: .3s; }
+@keyframes ck-yan { 50% { background: #a8741f; box-shadow: none; } }
+.ck-ic { position: absolute; inset: 4.6%; border-radius: 50%; overflow: hidden; }
+.ck-disk { display: block; width: 100%; height: 100%; will-change: transform; }
+.ck-parlak { position: absolute; inset: 4.6%; border-radius: 50%; pointer-events: none; background: radial-gradient(75% 55% at 38% 16%, rgb(255 255 255 / .3), transparent 70%); box-shadow: inset 0 0 18px rgb(0 0 0 / .55); }
+.ck-gobek { position: absolute; left: 50%; top: 50%; width: 25%; height: 25%; padding: 0; border: 0; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle at 35% 28%, #fff7d6, #f3c24a 45%, #9a640f); box-shadow: 0 4px 10px rgb(0 0 0 / .5), inset 0 0 0 3px rgb(255 255 255 / .35); color: #4a2a00; font: 900 clamp(.72rem, 3.6vw, 1rem)/1 system-ui, sans-serif; cursor: pointer; }
+.ck-gobek:disabled { color: rgb(74 42 0 / .45); cursor: default; }
+.ck.hazir .ck-gobek { animation: ck-hazir 1.1s ease-in-out infinite; }
+@keyframes ck-hazir { 50% { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 22px 6px rgb(255 214 110 / .75), inset 0 0 0 3px rgb(255 255 255 / .5); } }
+.ck-ibre { position: absolute; z-index: 2; left: 50%; top: -11px; width: 34px; height: 48px; transform: translateX(-50%); transform-origin: 50% 24%; filter: drop-shadow(0 4px 4px rgb(0 0 0 / .55)); }
+.ck-ibre::before { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, #ff7a70, #d4212c 55%, #8f0f1a); clip-path: polygon(50% 100%, 6% 30%, 14% 8%, 34% 0, 66% 0, 86% 8%, 94% 30%); }
+.ck-ibre::after { content: ""; position: absolute; left: 50%; top: 7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #f0c14b 60%, #8a5a12); }
+@media (max-height: 700px) { .ck { width: min(100%, 38dvh); margin-top: 10px; } }
